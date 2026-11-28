@@ -24,6 +24,6 @@ export default function TimeframeField({ id, label, value, onValueChange, onBlur
     </div>}
     <OptionCombobox id={id} ref={ref} label={label} buttonRole="button" value={value} onChange={select} onBlur={onBlur}
       options={options} onCreate={next => add({value:next,label:next})} onUpdate={update} onDelete={remove}
-      maxLength={10} uppercase placeholder="Select timeframe" favorites={favorites} onToggleFavorite={toggleFavorite}/>
+      maxLength={10} uppercase placeholder={t("Select timeframe")} favorites={favorites} onToggleFavorite={toggleFavorite}/>
   </div>;
 }

@@ -1,3 +1,4 @@
+import { getLanguage, translate as t } from "@/i18n/language";
 import { useEffect, useRef, useState } from "react";
 
 // Speech recognition starts only after an explicit microphone click. Browsers
@@ -36,7 +37,7 @@ export default function useCoachDictation({ value, onChange, disabled, onFinish 
     }
     const session = new SpeechRecognition();
     const prefix = value.trimEnd();
-    session.lang = navigator.language || "en-US";
+    session.lang = getLanguage();
     session.continuous = true;
     session.interimResults = true;
     recognition.current = session;
@@ -90,5 +91,5 @@ export default function useCoachDictation({ value, onChange, disabled, onFinish 
     }
   }, []);
 
-  return { listening, finishing, error, start, stop };
+  return { listening, finishing, error: t(error), start, stop };
 }
