@@ -1,5 +1,7 @@
 // English source strings are stable keys; API values and user content stay unchanged.
 export default {
+  "Voice input stopped. Please review your draft.": "La saisie vocale s’est arrêtée. Vérifiez votre brouillon.",
+  "Transcription took too long. Tap the microphone to try again.": "La transcription a pris trop de temps. Appuyez sur le microphone pour réessayer.",
   "AI Coach": "Coach IA",
   "Choose a provider, model and API key for all your journals and scheduled coaching tasks.": "Choisissez un fournisseur, un modèle et une clé API pour tous vos journaux et tâches de coaching planifiées.",
   "AI provider": "Fournisseur IA",
