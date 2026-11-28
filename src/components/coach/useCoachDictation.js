@@ -9,7 +9,6 @@ export default function useCoachDictation({ value, onChange, disabled, onFinish 
   const [error, setError] = useState("");
   const recognition = useRef(null);
   const finishTimer = useRef(null);
-  const silenceTimer = useRef(null);
   const heardSpeech = useRef(false);
   const callbacks = useRef({ onChange, onFinish });
   useEffect(() => { callbacks.current = { onChange, onFinish }; });
@@ -17,7 +16,6 @@ export default function useCoachDictation({ value, onChange, disabled, onFinish 
   function finish(session, message, abort = false) {
     if (recognition.current !== session) return;
     clearTimeout(finishTimer.current);
-    clearTimeout(silenceTimer.current);
     recognition.current = null;
     stopping.current = false;
     session.onstart = session.onresult = session.onerror = session.onend = null;
@@ -33,12 +31,11 @@ export default function useCoachDictation({ value, onChange, disabled, onFinish 
     stopping.current = true;
     setFinishing(true);
     const session = recognition.current;
-    clearTimeout(silenceTimer.current);
     // Some speech services never dispatch onend after an empty recording.
     // Bound the final-result wait and preserve any text already received.
     finishTimer.current = setTimeout(() => finish(session, heardSpeech.current
       ? "Voice input stopped. Please review your draft."
-      : "No speech was detected. Tap the microphone to try again.", true), 4000);
+      : "Transcription took too long. Tap the microphone to try again.", true), 15000);
     // stop() requests the final recognition result before onend. Keep handlers
     // attached until then so the final words are included in the draft.
     try { session.stop(); }
@@ -65,14 +62,14 @@ export default function useCoachDictation({ value, onChange, disabled, onFinish 
     setFinishing(false);
     setError("");
     setListening(true);
-    silenceTimer.current = setTimeout(() => finish(session, "No speech was detected. Tap the microphone to try again.", true), 12000);
+    // No-result does not mean silence: mobile speech services may return text
+    // only after Stop. Let recording continue until the user or service ends it.
     session.onstart = () => { if (recognition.current === session) setListening(true); };
     session.onresult = event => {
       if (recognition.current !== session) return;
       const transcript = Array.from(event.results, result => result[0]?.transcript || "").join(" ").trim();
       if (!transcript) return;
       heardSpeech.current = true;
-      clearTimeout(silenceTimer.current);
       callbacks.current.onChange([prefix, transcript].filter(Boolean).join(" ").slice(0, 4000));
     };
     session.onerror = event => {
@@ -102,7 +99,6 @@ export default function useCoachDictation({ value, onChange, disabled, onFinish 
   useEffect(() => () => {
     const session = recognition.current;
     clearTimeout(finishTimer.current);
-    clearTimeout(silenceTimer.current);
     recognition.current = null;
     if (session) {
       session.onstart = session.onresult = session.onerror = session.onend = null;
