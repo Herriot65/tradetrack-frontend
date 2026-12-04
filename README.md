@@ -113,7 +113,7 @@ The Axios instance attaches `Authorization: Bearer <token>` to every request and
 
 ## Journal scope
 
-`JournalProvider` is the authoritative state provider. URL scope is `?journal=all` or a journal ID, with a user-specific browser preference used when the URL has no scope. `activeJournal` is null for All journals. No aggregate requests are made in Checkpoint 2; the UI explicitly says combined data is unavailable. Workspace modules remain compatibility exports.
+`JournalProvider` is the authoritative state provider. URL scope is `?journal=all` or a journal ID, with a user-specific browser preference used when the URL has no scope. `activeJournal` is null for All journals. Global Dashboard, Trades and Analytics now use additive owner-scoped reads. Performance separates Trading/Backtesting, excludes synthetic data by default, uses normalized R and groups monetary amounts by currency; unsupported financial percentage/equity metrics are explicit. Workspace modules remain compatibility exports.
 
 Management includes active/archived journals at `/journals`; archival preserves history. Persistent configuration belongs to the backend, and old browser metadata differences require explicit review. See [navigation and scope](docs/NAVIGATION_AND_SCOPE.md) and the authoritative [aggregation proposal](https://github.com/Herriot65/tradetrack-backend/blob/feat/phase-a-foundation/docs/GLOBAL_JOURNAL_SCOPE_CONTRACT.md).
 
@@ -126,9 +126,9 @@ Management includes active/archived journals at `/journals`; archival preserves 
 | `/` | Landing | Marketing landing page |
 | `/login` | Login | Auth — JWT login |
 | `/register` | Register | Auth — account creation |
-| `/dashboard?journal=<scope>` | Journal overview | Selected trading performance; explicit unavailable state for all |
-| `/trades?journal=<scope>` | Trades | Selected journal records and entry |
-| `/analytics?journal=<scope>` | Analytics | Selected journal analytics |
+| `/dashboard?journal=<scope>` | Journal overview | Selected trading performance or normalized global performance |
+| `/trades?journal=<scope>` | Trades | Paginated selected/global records and origin-aware entry |
+| `/analytics?journal=<scope>` | Analytics | Selected/global detailed performance analysis |
 | `/coach?journal=<scope>` | Coach | Requires an individual journal |
 | `/journals` | Journals | Existing card management, create/edit/archive/restore/delete |
 | `/journals/:id/settings` | Journal settings | Financial configuration, fields, MT5 import and management |
@@ -149,7 +149,7 @@ The workspace page is a pure trading journal — no charts or KPIs.
 
 ---
 
-## Detailed analytics (`/analytics?journal=<id>`)
+## Individual-journal analytics (`/analytics?journal=<id>`)
 
 A centralised analytics command centre. All trade data is fetched once and filtered client-side — year selection never triggers a network round-trip.
 
