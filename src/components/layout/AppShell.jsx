@@ -28,6 +28,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import JournalSwitcher from "@/components/dashboard/JournalSwitcher";
+import JournalMetadataReview from "./JournalMetadataReview";
 import UserSettings from "./UserSettings";
 import LanguageSelector from "./LanguageSelector";
 import ThemeToggle from "./ThemeToggle";
@@ -256,6 +257,7 @@ export default function AppShell({ children }) {
           </div>
         </header>
         <main id="main-content" className="nx-page nx-motion-page">
+          <JournalMetadataReview />
           {children}
         </main>
       </div>

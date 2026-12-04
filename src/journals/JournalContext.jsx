@@ -10,32 +10,32 @@ import {
 } from "@/api/journals.api";
 import { useAuth } from "@/auth/useAuth";
 
+import { metadataConflicts, journalPayload } from "./journalConfiguration";
+
 const STORAGE_LAST_KEY = "last_journal_id";
 const metaKey = (id) => `journal_meta_${id}`;
 
 function loadMeta(id) {
   try {
     const raw = localStorage.getItem(metaKey(id));
-    return raw ? JSON.parse(raw) : {};
+    const value = raw ? JSON.parse(raw) : {};
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
   } catch {
     return {};
   }
 }
 
-function saveMeta(id, meta) {
-  try {
-    localStorage.setItem(metaKey(id), JSON.stringify(meta));
-  } catch {
-    /* Storage may be unavailable in private browsing. */
-  }
-}
-
-function enrichJournal(workspace) {
+function enrichJournal(journal) {
+  const local = loadMeta(journal.id);
+  let reviewed = null;
+  try { reviewed = JSON.parse(localStorage.getItem(`journal_meta_reviewed_${journal.id}`)); } catch { /* Keep the original metadata for review. */ }
   return {
-    ...workspace, ...loadMeta(workspace.id),
-    ...(workspace.starting_capital != null && { startingCapital: Number(workspace.starting_capital) }),
-    ...(workspace.break_even_method != null && { breakEvenMethod: workspace.break_even_method }),
-    ...(workspace.break_even_value != null && { breakEvenValue: Number(workspace.break_even_value) }),
+    ...journal,
+    journalType: journal.journal_type,
+    startingCapital: journal.starting_capital == null ? null : Number(journal.starting_capital),
+    breakEvenMethod: journal.break_even_method,
+    breakEvenValue: journal.break_even_value == null ? null : Number(journal.break_even_value),
+    metadataConflicts: JSON.stringify(reviewed) === JSON.stringify(local) ? [] : metadataConflicts(journal, local),
   };
 }
 
@@ -60,19 +60,6 @@ export function JournalProvider({ children }) {
     try {
       const list = await fetchWorkspaces();
       const enriched = list.map(enrichJournal);
-
-      // One-time migration: push any localStorage startingCapital to the backend
-      // for journals where the backend still has starting_capital = 0.
-      await Promise.all(
-        enriched.map(async (j) => {
-          const backendCapital = parseFloat(j.starting_capital ?? 0);
-          const localCapital = parseFloat(loadMeta(j.id).startingCapital ?? 0);
-          if (backendCapital === 0 && localCapital > 0) {
-            const updated = await apiUpdate(j.id, { starting_capital: localCapital }).catch(() => null);
-            if (updated) Object.assign(j, enrichJournal(updated));
-          }
-        }),
-      );
 
       setJournals(enriched);
 
@@ -100,12 +87,8 @@ export function JournalProvider({ children }) {
 
   const createJournal = useCallback(
     async (payload) => {
-      const { name, journalType, startingCapital, currency, breakEvenMethod, breakEvenValue } =
-        payload;
-      const created = await apiCreate({ name, starting_capital: startingCapital ?? 0, break_even_method: breakEvenMethod ?? "ratio", break_even_value: breakEvenValue ?? 0 });
-      const meta = { journalType, startingCapital, currency, breakEvenMethod, breakEvenValue };
-      saveMeta(created.id, meta);
-      const enriched = { ...created, ...meta };
+      const created = await apiCreate(journalPayload(payload));
+      const enriched = enrichJournal(created);
       setJournals((prev) => [...prev, enriched]);
       selectJournal(enriched);
       return enriched;
@@ -116,8 +99,7 @@ export function JournalProvider({ children }) {
   const renameJournal = useCallback(
     async (id, name) => {
       const updated = await apiUpdate(id, { name });
-      const meta = loadMeta(id);
-      const enriched = { ...updated, ...meta };
+      const enriched = enrichJournal(updated);
       setJournals((prev) => prev.map((j) => (j.id === id ? enriched : j)));
       if (activeJournal?.id === id) setActiveJournal(enriched);
       return enriched;
@@ -127,42 +109,14 @@ export function JournalProvider({ children }) {
 
   const updateJournal = useCallback(
     async (id, payload) => {
-      const {
-        name,
-        startingCapital,
-        journalType,
-        currency,
-        breakEvenMethod,
-        breakEvenValue,
-        displayUnit,
-      } = payload;
-      const backendPayload = {};
-      if (breakEvenMethod != null) backendPayload.break_even_method = breakEvenMethod;
-      if (breakEvenValue != null) backendPayload.break_even_value = breakEvenValue;
-      if (displayUnit != null) backendPayload.display_unit = displayUnit;
-      if (name != null) backendPayload.name = name;
-      if (startingCapital != null) backendPayload.starting_capital = startingCapital;
-      const updated =
-        Object.keys(backendPayload).length > 0
-          ? await apiUpdate(id, backendPayload)
-          : (journals.find((j) => j.id === id) ?? {});
-      const prevMeta = loadMeta(id);
-      const newMeta = {
-        ...prevMeta,
-        ...(journalType != null && { journalType }),
-        ...(currency != null && { currency }),
-        ...(breakEvenMethod != null && { breakEvenMethod }),
-        ...(breakEvenValue != null && { breakEvenValue }),
-        ...(startingCapital != null && { startingCapital }),
-      };
-      saveMeta(id, newMeta);
-      const enriched = { ...updated, ...newMeta };
+      const updated = await apiUpdate(id, journalPayload(payload));
+      const enriched = enrichJournal(updated);
       setJournals((prev) => prev.map((j) => (j.id === id ? enriched : j)));
       if (activeJournal?.id === id) setActiveJournal(enriched);
-      if (displayUnit == null) setAnalyticsVersion((v) => v + 1);
+      if (payload.displayUnit == null) setAnalyticsVersion((v) => v + 1);
       return enriched;
     },
-    [activeJournal?.id, journals],
+    [activeJournal?.id],
   );
 
   const setSyntheticData = useCallback(async (id, enabled) => {
@@ -195,11 +149,21 @@ export function JournalProvider({ children }) {
     [activeJournal?.id, journals],
   );
 
+  const resolveMetadata = useCallback(async (id, useLocal) => {
+    const local = loadMeta(id);
+    if (useLocal) await apiUpdate(id, journalPayload(local));
+    // Retain the original local-only configuration as a recovery copy.
+    // A changed local snapshot triggers review again; failed writes never acknowledge it.
+    localStorage.setItem(`journal_meta_reviewed_${id}`, JSON.stringify(local));
+    await load();
+  }, [load]);
+
   const refreshAnalytics = useCallback(() => setAnalyticsVersion(version => version + 1), []);
 
   const value = {
     // Primary journal API
     journals,
+    resolveMetadata,
     activeJournal,
     selectJournal,
     createJournal,

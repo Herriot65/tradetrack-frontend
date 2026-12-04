@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'vite';
+import {pathToFileURL} from 'node:url';
+const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE || '/workspace/.tradetrack/playwright.mjs').href);
+const server=await createServer({server:{host:'127.0.0.1',port:4218,strictPort:true}});
+await server.listen();
+let browser;
+try {
+ browser=await chromium.launch({headless:true});
+ const context=await browser.newContext();
+ let journal={id:1,name:'Research',journal_type:'trading',currency:'USD',starting_capital:'0.00',break_even_method:'ratio',break_even_value:'0.00'};
+ const writes=[];
+ await context.addInitScript(()=>{
+  localStorage.setItem('access','synthetic-test');
+  if (!localStorage.getItem('journal_meta_1')) localStorage.setItem('journal_meta_1',JSON.stringify({journalType:'backtest',currency:'EUR',startingCapital:12000}));
+ });
+ await context.route(url=>url.pathname.startsWith('/api/'),async route=>{
+  const p=new URL(route.request().url()).pathname;
+  if(p==='/api/auth/me/')return route.fulfill({json:{id:1,email:'test@example.test',theme:'dark'}});
+  if(p==='/api/journals/')return route.fulfill({json:[journal]});
+  if(p==='/api/journals/1/' && route.request().method()==='PATCH'){
+   writes.push(route.request().postDataJSON());journal={...journal,...writes.at(-1)};
+   return route.fulfill({json:journal});
+  }
+  return route.fulfill({json:[]});
+ });
+ const page=await context.newPage();
+ await page.goto('http://127.0.0.1:4218/dashboard');
+ await page.getByText('Review saved journal configuration',{exact:false}).waitFor();
+ assert.equal(writes.length,0,'Loading never changes server capital');
+ await page.locator('summary').click();
+ await page.getByRole('button',{name:'Apply browser settings',exact:true}).click();
+ await page.getByText('Review saved journal configuration',{exact:false}).waitFor({state:'detached'});
+ assert.deepEqual(writes,[{journal_type:'backtest',currency:'EUR',starting_capital:12000}]);
+ await page.reload();await page.getByRole('heading',{name:'Research',exact:true}).count();
+ await page.waitForLoadState('networkidle');
+ assert.equal(await page.locator('summary').count(),0,'Resolution is idempotent after reload');
+ assert.equal(writes.length,1);
+ assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('journal_meta_1'))).startingCapital,12000,'Recovery copy is retained');
+ await page.evaluate(()=>{localStorage.setItem('journal_meta_1',JSON.stringify({currency:'GBP'}));});
+ await page.reload();await page.locator('summary').click();
+ await page.getByRole('button',{name:'Keep server settings',exact:true}).click();
+ await page.locator('summary').waitFor({state:'detached'});
+ assert.equal(writes.length,1,'Keeping server settings does not patch the journal');
+ assert.equal(journal.currency,'EUR');
+ console.log('PASS: no automatic write; explicit migration; retained backup; idempotence; keep server configuration.');
+} finally {await browser?.close();await server.close();}

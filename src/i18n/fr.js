@@ -1,5 +1,18 @@
 // English source strings are stable keys; API values and user content stay unchanged.
 export default {
+  "Manage your journal configuration.": "Gérez la configuration de votre journal.",
+  "Advanced settings": "Paramètres avancés",
+  "Total journals": "Total des journaux",
+  "Trading journals": "Journaux de trading",
+  "Backtesting journals": "Journaux de backtesting",
+
+  "Review saved journal configuration": "Vérifier la configuration du journal",
+  "This browser has different journal settings. Saved server settings are in use. Review before applying browser values.": "Ce navigateur contient une configuration différente. La configuration du serveur est utilisée. Vérifiez les valeurs avant de les appliquer.",
+  "Server": "Serveur",
+  "This browser": "Ce navigateur",
+  "Keep server settings": "Conserver la configuration du serveur",
+  "Apply browser settings": "Appliquer la configuration du navigateur",
+
   "Voice input stopped. Please review your draft.": "La saisie vocale s’est arrêtée. Vérifiez votre brouillon.",
   "Transcription took too long. Tap the microphone to try again.": "La transcription a pris trop de temps. Appuyez sur le microphone pour réessayer.",
   "AI Coach": "Coach IA",
