@@ -246,3 +246,9 @@ provider switching, reload persistence, safe errors, immediate coach status refr
 and 320/390/1280px layouts against a stubbed backend. It makes no provider calls.
 Backend `tests/test_coach_settings.py` separately covers encrypted storage, account
 isolation, validation, server fallback, secret rotation, and chat/task resolution.
+
+## Phase A chart review
+
+`chart-review-browser.mjs` captures the actual routed app with deterministic synthetic visual fixtures at 320/390/768/1440px in both themes. `CAPTURE_PHASE=before|after` names the output directory; `REVIEW_SECTION=breakdown|distribution` captures supplementary variants. Baselines must run against unchanged source with the same fixture/script. `REVIEW_PORT` and per-phase Vite caches isolate review servers. `chart-evidence-compare.mjs` compares KPI/status/table values in the two manifests, excluding intentional changes in SVG axis density.
+
+`chart-scenarios-browser.mjs` verifies positive, negative, mixed, missing, empty and truncated states, computed signed paint/line weights and actual emulated touch tooltips. Browser scripts use installed Playwright; `PLAYWRIGHT_MODULE` can point at a local module providing Chromium in constrained environments. No production API is used. The separate `global-journal-browser.mjs` is the real Django/PostgreSQL acceptance test; chart fixtures cannot replace it. See `docs/CHECKPOINT_4_REPORT.md` for database setup, evidence and limitations.
