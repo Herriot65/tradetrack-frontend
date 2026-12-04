@@ -17,7 +17,7 @@ export default function CoachTradePicker({ journalId, timezone, onSelect, onClos
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    setLoading(true); setError("");
+    queueMicrotask(() => { if (!cancelled) { setLoading(true); setError(""); } });
     const timer = setTimeout(async () => {
       try {
         const data = await fetchTrades(journalId, { page, page_size: 20, compact: "1", search: query.trim(), ordering: "-entry_datetime,-id" });
