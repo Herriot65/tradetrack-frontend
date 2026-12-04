@@ -2,7 +2,6 @@ import { translate as t } from "@/i18n/language";
 import { useLanguage } from "@/i18n/useLanguage";
 import { useId, useState } from "react";
 import {
-  CartesianGrid,
   Line,
   ComposedChart,
   Area,
@@ -83,13 +82,7 @@ export default function EquityCurveChart({ series, normalized = false }) {
     content = (
       <div className="nx-performance-plot"><ResponsiveContainer width="100%" height="100%" initialDimension={{width:300,height:224}}>
         <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-          <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset={split} stopColor={theme.profit}/><stop offset={split} stopColor={theme.loss}/></linearGradient><linearGradient id={`${gradientId}-area`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={theme.profit} stopOpacity={theme.areaOpacity}/><stop offset={split} stopColor={theme.profit} stopOpacity="0.015"/><stop offset={split} stopColor={theme.loss} stopOpacity="0.015"/><stop offset="1" stopColor={theme.loss} stopOpacity={theme.areaOpacity}/></linearGradient></defs>
-          <CartesianGrid
-            strokeDasharray="2 5"
-            strokeWidth={0.6}
-            stroke={theme.grid}
-            vertical={false}
-          />
+          <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset={split} stopColor={theme.equityProfit}/><stop offset={split} stopColor={theme.equityLoss}/></linearGradient><linearGradient id={`${gradientId}-area`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={theme.equityProfit} stopOpacity={theme.areaOpacity}/><stop offset={split} stopColor={theme.equityProfit} stopOpacity={theme.areaBaseOpacity}/><stop offset={split} stopColor={theme.equityLoss} stopOpacity={theme.areaBaseOpacity}/><stop offset="1" stopColor={theme.equityLoss} stopOpacity={theme.areaOpacity}/></linearGradient></defs>
           <XAxis
             dataKey="date"
             tickFormatter={(v) => formatDate(v)}
@@ -114,6 +107,7 @@ export default function EquityCurveChart({ series, normalized = false }) {
             dataKey="equity_r"
             stroke={`url(#${gradientId})`}
             strokeWidth={theme.line}
+            strokeOpacity={theme.outlineOpacity}
             dot={false}
             activeDot={{ r: theme.activeRadius, stroke: "var(--surface-card)", strokeWidth: 1 }}
             isAnimationActive={false}

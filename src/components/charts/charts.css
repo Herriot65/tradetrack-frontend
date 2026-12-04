@@ -1,2 +1,17 @@
 .nx-performance-plot { height: 224px; min-width: 0; touch-action: pan-y; }
 @media (max-width: 500px) { .nx-performance-plot { height: 180px; } }
+
+/* Equity-specific paint: a restrained boundary around a richer shaded area.
+   Other profit/loss indicators continue to use the existing semantic palette. */
+:root {
+  --equity-profit: #159868;
+  --equity-loss: #bd5264;
+  --equity-area-opacity: .7;
+  --equity-area-mid-opacity: .34;
+}
+:root.light {
+  --equity-profit: #14845f;
+  --equity-loss: #bf4058;
+  --equity-area-opacity: .28;
+  --equity-area-mid-opacity: .14;
+}

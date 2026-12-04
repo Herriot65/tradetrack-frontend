@@ -9,7 +9,6 @@ import {Button} from '@/components/ui/button';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import {KpiCard} from '@/components/analytics/KpiRow';
 import AnalyticsCard, {CardHeading} from '@/components/analytics/AnalyticsCard';
-import MonthlyPerformanceCard from '@/components/charts/MonthlyPerformanceCard';
 import EquityCurveChart from '@/components/dashboard/EquityCurveChart';
 import WinLossDonut from '@/components/hub/WinLossDonut';
 import TradeTable from '@/components/journal/TradeTable';
@@ -78,10 +77,7 @@ function GlobalContent({section,params,change,unit}) {
       </div>
       <p className="text-sm text-muted-foreground">{t('Wins')} {m.wins} · {t('Losses')} {m.losses} · {t('Break Even')} {m.break_even}</p>
       <label className="text-sm">{t('Performance period')}<select className="ml-2 rounded border border-border bg-background p-2" value={params.period??'monthly'} onChange={e=>change('period',e.target.value)}>{['daily','monthly','yearly'].map(p=><option key={p} value={p}>{t(p)}</option>)}</select></label>
-      <div className="nx-global-performance-pair grid items-start gap-5 min-[1100px]:grid-cols-[1.15fr_1fr]">
-        <EquityCurveChart normalized series={data.series.map(p=>({date:p.date.slice(0,10),equity_r:p.cumulative_r}))}/>
-        <MonthlyPerformanceCard detail="Realized R by closing month" rows={(section==='analytics'?data.monthly.rows.map(row=>({date:row.month.slice(0,10),value:row.total_r,count:row.eligible_count})):params.period==='daily'||params.period==='yearly'?[]:data.series.map(row=>({date:row.date.slice(0,10),value:row.total_r,count:row.eligible_count})))} truncated={section==='analytics'?data.monthly.truncated:data.series_truncated} unavailable={section!=='analytics'&&params.period&&params.period!=='monthly'?'Choose the monthly period to view monthly bars.':undefined}/>
-      </div>
+      <EquityCurveChart normalized series={data.series.map(p=>({date:p.date.slice(0,10),equity_r:p.cumulative_r}))}/>
       {data.series_truncated&&<p role="status">{t('Series truncated; use a narrower date range.')}</p>}
       <p className="text-xs text-muted-foreground">{t('Normalized realized R ordered by exit time then trade ID. This is not account equity or financial drawdown.')} {t('Date filters select entry dates; the series and time breakdowns use closing dates.')}</p>
     </>}
