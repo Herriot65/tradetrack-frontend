@@ -1,4 +1,6 @@
-# Equity only — current correction
+# Equity-only layout correction — prior rendering
+
+**Current rendering:** [the user-supplied rounded component is now applied](../equity-rounded/README.md). The layout restoration below remains in place; its linear connector/shading screenshots are historical.
 
 The reference applies to the equity curve, not its neighboring monthly bar chart. The added monthly feature has been removed. **Visual review is still open.**
 

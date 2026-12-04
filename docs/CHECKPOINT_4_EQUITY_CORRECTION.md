@@ -1,5 +1,7 @@
 # Checkpoint 4 — equity-only correction
 
+**Rendering update:** the user subsequently supplied a rounded equity component. [Current implementation and screenshots](CHECKPOINT_4_ROUNDED_EQUITY.md) supersede the linear connector and transparent-gradient details below; the original panels remain restored.
+
 The reference was intended to guide equity rendering. Adding a monthly-performance bar chart and replacing neighboring panels was a misinterpretation. That feature is removed. **Visual acceptance remains open.**
 
 [Current equity and restored layouts](review/equity-only/README.md)
