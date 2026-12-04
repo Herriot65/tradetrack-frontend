@@ -1,5 +1,6 @@
 # Checkpoint 4 review gallery
 
+**Superseded:** the added monthly bar chart was a misinterpretation and has been removed. [Current equity-only correction](../equity-only/README.md). Do not use this historical gallery as the current application layout.
 **Historical first delivery:** the product owner requested a visual revision. [View the current reference-alignment screenshots](../checkpoint-4-reference/README.md). Technical verification below did not constitute product visual approval.
 
 All data is synthetic. Before: unchanged frontend `a5d5677`. After: `95bc1d7`. The same 126 mixed results, dates, journal, scope, filters, theme and viewport are used for each pair. Individual Analytics uses All time so both years and monthly cells appear. Global visual fixtures are not the financial acceptance test; the real Django/PostgreSQL suite is separate.

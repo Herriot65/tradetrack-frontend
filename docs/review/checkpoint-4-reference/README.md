@@ -1,5 +1,6 @@
 # Revised equity and monthly performance
 
+**Superseded:** the added monthly bar chart was a misinterpretation and has been removed. [Current equity-only correction](../equity-only/README.md). Do not use this historical gallery as the current application layout.
 This revision follows the product feedback that the first delivery did not resemble the reference sufficiently. **Visual acceptance is open.** The comparison uses identical synthetic source trades on both versions; the curve is not traced from the supplied image.
 
 ## Current desktop — dark

@@ -1,5 +1,6 @@
 # Checkpoint 4 — reference alignment after feedback
 
+**Superseded visual treatment:** the monthly bar feature was a misinterpretation and has been removed. [Current equity-only correction and screenshots](CHECKPOINT_4_EQUITY_CORRECTION.md). The records below are historical, not instructions to reintroduce it.
 The first delivery reduced visual weight but did not achieve the requested reference treatment. In particular, monthly performance remained a heatmap/table, and the fading equity area was too faint or absent globally. This revision addresses those differences. **Product visual acceptance remains open.**
 
 [Focused before/after comparison and current screenshots](review/checkpoint-4-reference/README.md)
