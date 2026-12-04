@@ -1,6 +1,6 @@
 // Persistent journal configuration uses the existing backend contract.
 const fields = {
-  name: "name", journalType: "journal_type", currency: "currency",
+  isArchived: "is_archived", name: "name", journalType: "journal_type", currency: "currency",
   startingCapital: "starting_capital", displayUnit: "display_unit",
   breakEvenMethod: "break_even_method", breakEvenValue: "break_even_value",
 };

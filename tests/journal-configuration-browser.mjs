@@ -26,6 +26,7 @@ try {
   return route.fulfill({json:[]});
  });
  const page=await context.newPage();
+ page.on("pageerror",error=>console.error("Page error:",error.message));
  await page.goto('http://127.0.0.1:4218/dashboard');
  await page.getByText('Review saved journal configuration',{exact:false}).waitFor();
  assert.equal(writes.length,0,'Loading never changes server capital');
@@ -57,4 +58,8 @@ try {
  assert.equal(writes.length,1,'Keeping server settings does not patch the journal');
  assert.equal(journal.currency,'EUR');
  console.log('PASS: no automatic write; explicit migration; retained backup; idempotence; keep server configuration.');
+} catch(error) {
+ const page=browser?.contexts()[0]?.pages()[0];
+ if(page) {console.error('Failure URL:',page.url());console.error((await page.locator('body').innerText()).slice(-1600));}
+ throw error;
 } finally {await browser?.close();await server.close();}

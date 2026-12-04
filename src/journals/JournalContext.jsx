@@ -8,11 +8,12 @@ import {
   fetchWorkspaces,
   updateWorkspace as apiUpdate,
 } from "@/api/journals.api";
+import { useLocation, useNavigate } from "react-router-dom";
+import { scopeHref, readScope } from "./journalScope";
 import { useAuth } from "@/auth/useAuth";
 
 import { metadataConflicts, journalPayload } from "./journalConfiguration";
 
-const STORAGE_LAST_KEY = "last_journal_id";
 const metaKey = (id) => `journal_meta_${id}`;
 
 function loadMeta(id) {
@@ -42,9 +43,29 @@ function enrichJournal(journal) {
 export const JournalContext = createContext(null);
 
 export function JournalProvider({ children }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const scopeKey = `journal_scope_${user?.id ?? "anonymous"}`;
+  const settingsId = location.pathname.match(/^\/journals\/(\d+)\/settings$/)?.[1];
+  let savedScope = "all";
+  try { savedScope = localStorage.getItem(scopeKey) ?? localStorage.getItem("last_journal_id") ?? "all"; } catch { /* URL still works without storage. */ }
+  const journalScope = settingsId ?? readScope(new URLSearchParams(location.search).get("journal"), savedScope);
+
   const [journals, setJournals] = useState([]);
-  const [activeJournal, setActiveJournal] = useState(null);
+  const activeJournal = journalScope === "all" ? null : journals.find(journal => String(journal.id) === journalScope) ?? null;
+  const activeJournals = journals.filter(journal => !journal.is_archived);
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    try { localStorage.setItem(scopeKey, journalScope); } catch { /* URL remains authoritative. */ }
+    if (/^\/(dashboard|trades|analytics|coach|journals|settings)(\/|$)/.test(location.pathname)) {
+      const params = new URLSearchParams(location.search);
+      if (params.get("journal") !== journalScope) {
+        params.set("journal", journalScope);
+        navigate(`${location.pathname}?${params}`, { replace: true });
+      }
+    }
+  }, [journalScope, scopeKey, isAuthenticated, location.pathname, location.search, navigate]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [analyticsVersion, setAnalyticsVersion] = useState(0);
@@ -52,7 +73,7 @@ export function JournalProvider({ children }) {
   const load = useCallback(async () => {
     if (!isAuthenticated) {
       setJournals([]);
-      setActiveJournal(null);
+      setLoading(false);
       return;
     }
     setLoading(true);
@@ -63,11 +84,6 @@ export function JournalProvider({ children }) {
 
       setJournals(enriched);
 
-      const lastId = localStorage.getItem(STORAGE_LAST_KEY);
-      const last = enriched.find((j) => String(j.id) === lastId);
-      const toSelect = last ?? enriched[0] ?? null;
-      setActiveJournal(toSelect);
-      if (toSelect) localStorage.setItem(STORAGE_LAST_KEY, String(toSelect.id));
     } catch (err) {
       setError(err?.response?.data?.detail ?? err.message ?? "Failed to load journals");
     } finally {
@@ -81,19 +97,20 @@ export function JournalProvider({ children }) {
   }, [load]);
 
   const selectJournal = useCallback((journal) => {
-    setActiveJournal(journal);
-    localStorage.setItem(STORAGE_LAST_KEY, String(journal.id));
-  }, []);
+    const next = journal ? String(journal.id) : "all";
+    // Settings belong to a specific journal. All journals returns to management.
+    const path = settingsId ? (journal ? `/journals/${journal.id}/settings` : "/journals") : location.pathname;
+    navigate(scopeHref(path, next, location.search));
+  }, [navigate, location.pathname, location.search, settingsId]);
 
   const createJournal = useCallback(
     async (payload) => {
       const created = await apiCreate(journalPayload(payload));
       const enriched = enrichJournal(created);
       setJournals((prev) => [...prev, enriched]);
-      selectJournal(enriched);
       return enriched;
     },
-    [selectJournal],
+    [],
   );
 
   const renameJournal = useCallback(
@@ -101,10 +118,9 @@ export function JournalProvider({ children }) {
       const updated = await apiUpdate(id, { name });
       const enriched = enrichJournal(updated);
       setJournals((prev) => prev.map((j) => (j.id === id ? enriched : j)));
-      if (activeJournal?.id === id) setActiveJournal(enriched);
       return enriched;
     },
-    [activeJournal?.id],
+    [],
   );
 
   const updateJournal = useCallback(
@@ -112,11 +128,10 @@ export function JournalProvider({ children }) {
       const updated = await apiUpdate(id, journalPayload(payload));
       const enriched = enrichJournal(updated);
       setJournals((prev) => prev.map((j) => (j.id === id ? enriched : j)));
-      if (activeJournal?.id === id) setActiveJournal(enriched);
       if (payload.displayUnit == null) setAnalyticsVersion((v) => v + 1);
       return enriched;
     },
-    [activeJournal?.id],
+    [],
   );
 
   const setSyntheticData = useCallback(async (id, enabled) => {
@@ -124,7 +139,6 @@ export function JournalProvider({ children }) {
 
     const patch = { synthetic_data_enabled: !!result.enabled };
     setJournals((prev) => prev.map((j) => (j.id === id ? { ...j, ...patch } : j)));
-    setActiveJournal((prev) => (prev?.id === id ? { ...prev, ...patch } : prev));
     setAnalyticsVersion((v) => v + 1);
     return result;
   }, []);
@@ -139,14 +153,9 @@ export function JournalProvider({ children }) {
       }
       const remaining = journals.filter((j) => j.id !== id);
       setJournals(remaining);
-      if (activeJournal?.id === id) {
-        const next = remaining[0] ?? null;
-        setActiveJournal(next);
-        if (next) localStorage.setItem(STORAGE_LAST_KEY, String(next.id));
-        else localStorage.removeItem(STORAGE_LAST_KEY);
-      }
+      if (activeJournal?.id === id) navigate(scopeHref("/journals", "all"), {replace: true});
     },
-    [activeJournal?.id, journals],
+    [activeJournal?.id, journals, navigate],
   );
 
   const resolveMetadata = useCallback(async (id, useLocal) => {
@@ -163,6 +172,8 @@ export function JournalProvider({ children }) {
   const value = {
     // Primary journal API
     journals,
+    activeJournals,
+    journalScope,
     resolveMetadata,
     activeJournal,
     selectJournal,
