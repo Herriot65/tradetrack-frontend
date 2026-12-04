@@ -5,8 +5,8 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {journal,rows,performance} from './chart-reference-fixtures.mjs';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE?pathToFileURL(process.env.PLAYWRIGHT_MODULE).href:'playwright');
-const root='artifacts/equity-only',port=4251;
-const server=await createServer({cacheDir:'/tmp/nexora-equity-only',define:{'import.meta.env.VITE_USE_MOCK':JSON.stringify('false')},server:{host:'127.0.0.1',port,strictPort:true}});await server.listen();
+const root='artifacts/equity-rounded',port=4251;
+const server=await createServer({cacheDir:'/tmp/nexora-equity-rounded',define:{'import.meta.env.VITE_USE_MOCK':JSON.stringify('false')},server:{host:'127.0.0.1',port,strictPort:true}});await server.listen();
 const browser=await chromium.launch({headless:true}),records=[],errors=[];
 try{
  await mkdir(root,{recursive:true});
@@ -24,10 +24,15 @@ try{
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    const curve=scope==='1'?page.locator('section').filter({has:page.getByRole('heading',{name:title,exact:true})}):page.locator('[data-slot="card"]').filter({has:page.getByText(title,{exact:true})});
    const paint=await curve.locator(scope==='1'?'path[stroke-width="1"]':'.recharts-line-curve').first().evaluate(node=>({width:getComputedStyle(node).strokeWidth,opacity:getComputedStyle(node).strokeOpacity}));
-   assert.equal(paint.width,'1px');assert.equal(paint.opacity,'0.4');
+   assert.equal(paint.width,'1px');assert.equal(paint.opacity,'0');
+   if(scope==='all')assert.equal(await curve.locator('.recharts-area-area').evaluate(node=>getComputedStyle(node).fillOpacity),'1');
+   const line=await curve.locator(scope==='1'?'path[stroke-width="1"]':'.recharts-line-curve').first().getAttribute('d');
+   assert.match(line,/C/,'Supplied horizontal-tangent connectors are rendered');
    if(scope==='1'){
-    const opacity=await curve.locator('linearGradient[id$="-gain"] stop').first().evaluate(node=>getComputedStyle(node).stopOpacity);
-    assert.equal(Number(opacity),theme==='dark'?.7:.28);
+    const gradient=curve.locator('linearGradient[id$="-gain"]');
+    assert.equal(await gradient.getAttribute('gradientUnits'),'userSpaceOnUse');
+    const color=await gradient.locator('stop').first().evaluate(node=>getComputedStyle(node).stopColor);
+    assert.equal(color,theme==='dark'?'rgb(45, 106, 69)':'rgb(145, 184, 157)');
     assert.equal(await curve.locator('svg > g > line[stroke-dasharray]').count(),route==='dashboard'?0:3); // drawdown retains its own diagnostic grid
     if(width===1440){
      const container=page.locator(route==='dashboard'?'.nx-overview-grid':'.analytics-featured-insights');
@@ -39,7 +44,7 @@ try{
    }
    const key=`${scope==='all'?'global':'individual'}-${route}-${theme}-${width}`;
    await curve.screenshot({path:`${root}/${key}-equity.png`});await page.evaluate(()=>window.scrollTo(0,0));
-   await page.screenshot({path:`${root}/${key}.png`,fullPage:true});
+   if(scope==='1'&&route==='dashboard'&&[390,1440].includes(width))await page.screenshot({path:`${root}/${key}.png`,fullPage:true});
    records.push({key,values:await page.locator('.analytics-kpi-value,#main-content table,#main-content dl').allTextContents()});
   }
   await page.goto(`http://127.0.0.1:${port}/analytics?journal=1`);
@@ -47,5 +52,5 @@ try{
   await page.touchscreen.tap(box.x+box.width*.6,box.y+70);await page.getByText(/Trade #.*Equity/).waitFor();await svg.focus();await page.keyboard.press('ArrowRight');await page.getByText(/Trade #.*Equity/).waitFor();
   await context.close();
  }
- assert.deepEqual(errors,[]);await writeFile(`${root}/manifest.json`,JSON.stringify({records,errors},null,2));console.log('PASS: 32 equity scope/page/theme/width views; no added monthly chart; original Dashboard/Analytics neighbors restored; subtle outline/richer fade; touch/keyboard; no overflow/runtime errors.');
+ assert.deepEqual(errors,[]);await writeFile(`${root}/manifest.json`,JSON.stringify({records,errors},null,2));console.log('PASS: 32 equity scope/page/theme/width views; no added monthly chart; original Dashboard/Analytics neighbors restored; rounded endpoint-preserving connectors/user-space reference gradient; touch/keyboard; no overflow/runtime errors.');
 }finally{await browser.close();await server.close();}

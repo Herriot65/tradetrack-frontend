@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useEquityCurve } from "@/hooks/useEquityCurve";
 import { formatDate, formatR } from "@/lib/formatters";
 
+import RechartsEquityGradients from "@/components/charts/RechartsEquityGradients";
 import {chartTheme as theme} from "@/components/charts/chartTheme";
 import TooltipSurface from "@/components/charts/ChartTooltip";
 import "@/components/charts/charts.css";
@@ -46,9 +47,7 @@ export default function EquityCurveChart({ series, normalized = false }) {
   const query = useEquityCurve(period);
   const { loading, error, refetch } = series ? {loading:false,error:null,refetch:query.refetch} : query;
   const data = series ?? query.data;
-  const values=(data??[]).map(p=>p.equity_r).filter(v=>v!=null && Number.isFinite(Number(v))).map(Number);
-  const max=Math.max(0,...values),min=Math.min(0,...values);
-  const split=max===min ? 0 : max/(max-min);
+
 
   const periodToggle = (
     <div className="flex gap-1">
@@ -82,7 +81,7 @@ export default function EquityCurveChart({ series, normalized = false }) {
     content = (
       <div className="nx-performance-plot"><ResponsiveContainer width="100%" height="100%" initialDimension={{width:300,height:224}}>
         <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-          <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset={split} stopColor={theme.equityProfit}/><stop offset={split} stopColor={theme.equityLoss}/></linearGradient><linearGradient id={`${gradientId}-area`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={theme.equityProfit} stopOpacity={theme.areaOpacity}/><stop offset={split} stopColor={theme.equityProfit} stopOpacity={theme.areaBaseOpacity}/><stop offset={split} stopColor={theme.equityLoss} stopOpacity={theme.areaBaseOpacity}/><stop offset="1" stopColor={theme.equityLoss} stopOpacity={theme.areaOpacity}/></linearGradient></defs>
+          <RechartsEquityGradients id={gradientId}/>
           <XAxis
             dataKey="date"
             tickFormatter={(v) => formatDate(v)}
@@ -99,11 +98,11 @@ export default function EquityCurveChart({ series, normalized = false }) {
             axisLine={false}
             width={48}
           />
-          <ReferenceLine y={0} stroke={theme.baseline} strokeWidth={0.75}/>
+          <ReferenceLine y={0} stroke={theme.equityBaseline} strokeWidth={1}/>
           <Tooltip content={<ChartTooltip />} cursor={{stroke:theme.baseline,strokeWidth:.75}} />
-          <Area type="linear" dataKey="equity_r" baseValue={0} fill={`url(#${gradientId}-area)`} stroke="none" isAnimationActive={false} connectNulls={false} tooltipType="none"/>
+          <Area type="bumpX" dataKey="equity_r" baseValue={0} fill={`url(#${gradientId}-area)`} fillOpacity={1} stroke="none" isAnimationActive={false} connectNulls={false} tooltipType="none"/>
           <Line
-            type="linear"
+            type="bumpX"
             dataKey="equity_r"
             stroke={`url(#${gradientId})`}
             strokeWidth={theme.line}

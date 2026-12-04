@@ -4,6 +4,7 @@ import { useChartWidth } from "@/hooks/useChartWidth";
 import { useId, useState } from "react";
 import { formatAxisTick, formatDateLabel, formatValue, niceTicks } from "@/lib/analytics";
 import "@/components/charts/charts.css";
+import {roundedEquityPaths} from "@/components/charts/equityGeometry";
 import PerformanceGradients from "@/components/charts/PerformanceGradients";
 import { chartTheme as theme } from "@/components/charts/chartTheme";
 import AnalyticsCard, { CardHeading } from "./AnalyticsCard";
@@ -32,6 +33,7 @@ export default function EquitySection({ analytics, compact = false, equityOnly =
   const y = v => 10 + plotHeight - (v - domainLow) / (domainHigh - domainLow) * plotHeight;
   const dy = v => drawdownTop + v / (ddTicks[0] || -1) * drawdownHeight;
   const path = (fn, key) => points.map((p, i) => `${i ? "L" : "M"}${x(i)},${fn(p[key])}`).join(" ");
+  const equity=roundedEquityPaths(points.map((point,index)=>point.equity==null?null:{x:x(index),y:y(point.equity)}),y(0));
   const select = event => {
     const box = event.currentTarget.getBoundingClientRect();
     setIndex(Math.max(0, Math.min(points.length - 1, Math.round(((event.clientX - box.left) / box.width * width - 48) / (width - 64) * (points.length - 1)))));
@@ -44,10 +46,10 @@ export default function EquitySection({ analytics, compact = false, equityOnly =
       onPointerMove={select} onPointerDown={select} onPointerLeave={() => setIndex(null)} onFocus={() => setIndex(0)} onBlur={() => setIndex(null)}
       onKeyDown={e => { if (["ArrowLeft", "ArrowRight"].includes(e.key)) { e.preventDefault(); setIndex(i => Math.max(0, Math.min(points.length - 1, (i ?? 0) + (e.key === "ArrowRight" ? 1 : -1)))); } }}>
       <PerformanceGradients id={id} plotWidth={width-64} plotHeight={plotHeight} zeroY={y(0)}/>
-      {ticks.map(v => <g key={v}>{v === 0 && <line x1="48" x2={right} y1={y(v)} y2={y(v)} stroke={theme.baseline} strokeWidth="0.7"/>}<text x="40" y={y(v)+4} textAnchor="end" fontSize={theme.axisSize} fill="var(--ink-muted)">{formatAxisTick(v, unit)}</text></g>)}
+      {ticks.map(v => <g key={v}>{v === 0 && <line x1="48" x2={right} y1={y(v)} y2={y(v)} stroke={theme.equityBaseline} strokeWidth="1"/>}<text x="40" y={y(v)+4} textAnchor="end" fontSize={theme.axisSize} fill="var(--ink-muted)">{formatAxisTick(v, unit)}</text></g>)}
       {["above","below"].map((side,i)=><g key={side} clipPath={`url(#${id}-${side})`}>
-        <path d={`${path(y, "equity")} L${right},${y(0)} L48,${y(0)} Z`} fill={`url(#${id}-${i ? "loss" : "gain"})`}/>
-        <path d={path(y, "equity")} fill="none" stroke={i ? theme.equityLoss : theme.equityProfit} strokeWidth={theme.line} strokeOpacity={theme.outlineOpacity} vectorEffect="non-scaling-stroke" strokeLinejoin="round"/>
+        <path data-equity-area d={equity.area} fill={`url(#${id}-${i ? "loss" : "gain"})`}/>
+        <path d={equity.line} fill="none" stroke={i ? theme.equityLoss : theme.equityProfit} strokeWidth={theme.line} strokeOpacity={theme.outlineOpacity} vectorEffect="non-scaling-stroke" strokeLinejoin="round"/>
       </g>)}
       {!equityOnly && <>
       <text x="48" y={drawdownTop - 12} fontSize={theme.axisSize} fill="var(--ink-muted)">{t("Drawdown")}</text>
