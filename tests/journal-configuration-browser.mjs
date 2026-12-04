@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'vite';
 import {pathToFileURL} from 'node:url';
+import {mkdir} from 'node:fs/promises';
 const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE || '/workspace/.tradetrack/playwright.mjs').href);
 const server=await createServer({server:{host:'127.0.0.1',port:4218,strictPort:true}});
 await server.listen();
@@ -28,7 +29,19 @@ try {
  await page.goto('http://127.0.0.1:4218/dashboard');
  await page.getByText('Review saved journal configuration',{exact:false}).waitFor();
  assert.equal(writes.length,0,'Loading never changes server capital');
+ assert.deepEqual(await page.getByRole('navigation',{name:'Main sections',exact:true}).getByRole('link').allTextContents(),['Dashboard','Trades','Analytics','AI Coach']);
+ assert.equal(await page.locator('#app-navigation').getByRole('link',{name:'Settings',exact:true}).count(),0);
+ await mkdir('artifacts/phase-a',{recursive:true});
+
  await page.locator('summary').click();
+ for(const width of [1440,768,390]) {
+  await page.setViewportSize({width,height:1000});
+  await page.waitForFunction(()=>document.documentElement.scrollWidth <= innerWidth+1,null,{timeout:3000});
+  await page.screenshot({path:`artifacts/phase-a/configuration-review-${width}.png`});
+ }
+ await page.getByRole('button',{name:'Open navigation',exact:true}).click();
+ await page.locator('#app-navigation').getByRole('link',{name:'Trades',exact:true}).waitFor({state:'visible'});
+ await page.getByRole('button',{name:'Close navigation',exact:true}).last().click();
  await page.getByRole('button',{name:'Apply browser settings',exact:true}).click();
  await page.getByText('Review saved journal configuration',{exact:false}).waitFor({state:'detached'});
  assert.deepEqual(writes,[{journal_type:'backtest',currency:'EUR',starting_capital:12000}]);
