@@ -1,5 +1,7 @@
 # Phase A — Checkpoint 4: Professional data visualization
 
+**Current status:** revised following product visual feedback. See [the reference-alignment revision](CHECKPOINT_4_VISUAL_REVISION.md) for current charts and screenshots. Visual acceptance remains open; the initial delivery record below is retained as history.
+
 Date: 2026-12-04. Implemented and visually reviewed; ready for Checkpoint 5 stabilization. Phase A as a whole is not complete. Both repositories remain on `feat/phase-a-foundation`, targeting main through existing draft [frontend PR #6](https://github.com/Herriot65/tradetrack-frontend/pull/6) and [backend PR #3](https://github.com/Herriot65/tradetrack-backend/pull/3). No merge or deployment.
 
 ## Outcome and review evidence
