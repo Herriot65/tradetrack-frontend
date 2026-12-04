@@ -77,7 +77,7 @@ function GlobalContent({section,params,change,unit}) {
       </div>
       <p className="text-sm text-muted-foreground">{t('Wins')} {m.wins} · {t('Losses')} {m.losses} · {t('Break Even')} {m.break_even}</p>
       <label className="text-sm">{t('Performance period')}<select className="ml-2 rounded border border-border bg-background p-2" value={params.period??'monthly'} onChange={e=>change('period',e.target.value)}>{['daily','monthly','yearly'].map(p=><option key={p} value={p}>{t(p)}</option>)}</select></label>
-      <EquityCurveChart normalized series={data.series.map(p=>({date:p.date.slice(0,10),equity_r:p.cumulative_r}))}/>
+      <EquityCurveChart normalized summaryR={{totalR:m.total_r,maxDrawdownR:data.normalized_max_drawdown_r}} series={data.series.map(p=>({date:p.date.slice(0,10),equity_r:p.cumulative_r}))}/>
       {data.series_truncated&&<p role="status">{t('Series truncated; use a narrower date range.')}</p>}
       <p className="text-xs text-muted-foreground">{t('Normalized realized R ordered by exit time then trade ID. This is not account equity or financial drawdown.')} {t('Date filters select entry dates; the series and time breakdowns use closing dates.')}</p>
     </>}

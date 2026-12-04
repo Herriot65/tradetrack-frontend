@@ -2,11 +2,11 @@
 export const chartTheme = Object.freeze({
   profit: 'var(--profit)', loss: 'var(--loss)', neutral: 'var(--ink-muted)',
   grid: 'var(--hairline)', baseline: 'var(--hairline-strong)',
-  line: 1, drawdownLine: 1.1, drawdownOpacity: 0.065,
+  line: 1.5, drawdownLine: 1.1, drawdownOpacity: 0.065,
   equityProfit: 'var(--equity-profit)', equityLoss: 'var(--equity-loss)',
   areaTop: 'var(--equity-fill-top)', areaBottom: 'var(--equity-fill-bottom)',
   lossAreaTop: 'var(--equity-loss-fill-top)', lossAreaBottom: 'var(--equity-loss-fill-bottom)',
-  outlineOpacity: 0, equityBaseline: 'var(--equity-baseline)',
+  outlineOpacity: 1, equityBaseline: 'var(--equity-baseline)',
   axisSize: 10, activeRadius: 2.5, barOpacity: 0.65,
 });
 // Preserve the existing heatmap scaling; constrain paint to a quiet, readable tint.

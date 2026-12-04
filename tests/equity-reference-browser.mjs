@@ -5,8 +5,8 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {journal,rows,performance} from './chart-reference-fixtures.mjs';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE?pathToFileURL(process.env.PLAYWRIGHT_MODULE).href:'playwright');
-const root='artifacts/equity-rounded',port=4251;
-const server=await createServer({cacheDir:'/tmp/nexora-equity-rounded',define:{'import.meta.env.VITE_USE_MOCK':JSON.stringify('false')},server:{host:'127.0.0.1',port,strictPort:true}});await server.listen();
+const root='artifacts/equity-detail',port=4251;
+const server=await createServer({cacheDir:'/tmp/nexora-equity-detail',define:{'import.meta.env.VITE_USE_MOCK':JSON.stringify('false')},server:{host:'127.0.0.1',port,strictPort:true}});await server.listen();
 const browser=await chromium.launch({headless:true}),records=[],errors=[];
 try{
  await mkdir(root,{recursive:true});
@@ -23,11 +23,12 @@ try{
    assert.equal(await page.locator('.nx-monthly-performance').count(),0);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    const curve=scope==='1'?page.locator('section').filter({has:page.getByRole('heading',{name:title,exact:true})}):page.locator('[data-slot="card"]').filter({has:page.getByText(title,{exact:true})});
-   const paint=await curve.locator(scope==='1'?'path[stroke-width="1"]':'.recharts-line-curve').first().evaluate(node=>({width:getComputedStyle(node).strokeWidth,opacity:getComputedStyle(node).strokeOpacity}));
-   assert.equal(paint.width,'1px');assert.equal(paint.opacity,'0');
+   const paint=await curve.locator(scope==='1'?'[data-equity-line]':'.recharts-line-curve').first().evaluate(node=>({width:getComputedStyle(node).strokeWidth,opacity:getComputedStyle(node).strokeOpacity}));
+   assert.equal(paint.width,'1.5px');assert.equal(paint.opacity,'1');
    if(scope==='all')assert.equal(await curve.locator('.recharts-area-area').evaluate(node=>getComputedStyle(node).fillOpacity),'1');
-   const line=await curve.locator(scope==='1'?'path[stroke-width="1"]':'.recharts-line-curve').first().getAttribute('d');
-   assert.match(line,/C/,'Supplied horizontal-tangent connectors are rendered');
+   const line=await curve.locator(scope==='1'?'[data-equity-line]':'.recharts-line-curve').first().getAttribute('d');
+   assert.match(line,scope==='1'?/L/:/C/,'Density uses linear above 60 points, rounded otherwise');
+   await curve.locator('[data-equity-summary]').getByText('Total R: +36.00R · Max drawdown: −5.00R',{exact:true}).waitFor();
    if(scope==='1'){
     const gradient=curve.locator('linearGradient[id$="-gain"]');
     assert.equal(await gradient.getAttribute('gradientUnits'),'userSpaceOnUse');

@@ -1,5 +1,6 @@
 // English source strings are stable keys; API values and user content stay unchanged.
 export default {
+  "Start": "Départ",
   "Tap or drag to inspect a trade": "Touchez ou faites glisser pour examiner un trade",
   "Tap a cell to inspect entry times": "Touchez une case pour examiner les heures d’entrée",
   "Total trades": "Total des trades",

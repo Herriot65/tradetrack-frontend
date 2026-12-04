@@ -43,3 +43,23 @@ test('user-space gradient reproduces reference y=139 within the 57..389 frame',(
  assert.equal(equityGradientStart(57,389),139);
  for(const baseline of [57,100,389])assert.ok(equityGradientStart(10,baseline)>=10&&equityGradientStart(10,baseline)<=baseline);
 });
+
+test('density switches only above 60 plotted observations, without dropping endpoints',async()=>{
+ const {equityPaths,equityInterpolation}=await import('../src/components/charts/equityGeometry.js');
+ for(const size of [1,2,59,60,61,96]){
+  const data=Array.from({length:size},(_,i)=>({x:i,y:i%3-1}));
+  const path=equityPaths(data,10).line;
+  assert.equal(equityInterpolation(size),size>60?'linear':'bumpX');
+  assert.equal((path.match(size>60?/L/g:/C/g)||[]).length,size-1);
+ }
+});
+
+test('date tick indices are unique observed positions, including empty and single-point data',async()=>{
+ const {equityTickIndices}=await import('../src/components/charts/equityGeometry.js');
+ assert.deepEqual(equityTickIndices(0,6),[]);assert.deepEqual(equityTickIndices(1,6),[0]);assert.deepEqual(equityTickIndices(2,6),[0,1]);
+ for(const n of [3,60,61,100]){
+  const indices=equityTickIndices(n,6);
+  assert.equal(indices[0],0);assert.equal(indices.at(-1),n-1);assert.equal(new Set(indices).size,indices.length);
+  assert.ok(indices.every(i=>Number.isInteger(i)&&i>=0&&i<n));
+ }
+});
