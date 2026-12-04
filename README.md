@@ -90,9 +90,9 @@ src/
 │   ├── Landing.jsx
 │   ├── Login.jsx
 │   ├── Register.jsx
-│   ├── Dashboard.jsx       # Workspace selector home
-│   ├── Workspace.jsx       # Trading journal (per-workspace)
-│   └── PerformanceHub.jsx  # Performance Hub analytics
+│   ├── Journals.jsx        # Journal management cards
+│   ├── Journal.jsx         # Dashboard, trades, analytics and journal settings
+│   └── PersonalSettings.jsx # Personal preferences/security/provider settings
 │
 ├── schemas/          # Zod validation schemas (login, register, workspace)
 ├── mocks/            # Mock data + mock API functions
@@ -111,13 +111,11 @@ The Axios instance attaches `Authorization: Bearer <token>` to every request and
 
 ---
 
-## Workspace System
+## Journal scope
 
-`WorkspaceProvider` sits inside `AuthProvider`. When auth resolves to `true` it fetches `GET /api/workspaces/`, restores the last-used workspace from `localStorage` (`last_workspace_id`), and falls back to the first workspace.
+`JournalProvider` is the authoritative state provider. URL scope is `?journal=all` or a journal ID, with a user-specific browser preference used when the URL has no scope. `activeJournal` is null for All journals. No aggregate requests are made in Checkpoint 2; the UI explicitly says combined data is unavailable. Workspace modules remain compatibility exports.
 
-`useWorkspace()` exposes `{ workspaces, activeWorkspace, loading, selectWorkspace, createWorkspace, renameWorkspace, deleteWorkspace }`.
-
-All dashboard, analytics, and trade API calls are workspace-scoped — they embed `workspaceId` in the URL path. No call fires if `activeWorkspace` is null.
+Management includes active/archived journals at `/journals`; archival preserves history. Persistent configuration belongs to the backend, and old browser metadata differences require explicit review. See [navigation and scope](docs/NAVIGATION_AND_SCOPE.md) and the authoritative [aggregation proposal](https://github.com/Herriot65/tradetrack-backend/blob/feat/phase-a-foundation/docs/GLOBAL_JOURNAL_SCOPE_CONTRACT.md).
 
 ---
 
@@ -128,13 +126,19 @@ All dashboard, analytics, and trade API calls are workspace-scoped — they embe
 | `/` | Landing | Marketing landing page |
 | `/login` | Login | Auth — JWT login |
 | `/register` | Register | Auth — account creation |
-| `/dashboard` | Dashboard | Workspace selector grid |
-| `/workspace/:workspaceId` | Workspace | Trading journal for the active workspace |
-| `/workspace/:workspaceId/hub` | PerformanceHub | Multi-year analytics hub |
+| `/dashboard?journal=<scope>` | Journal overview | Selected trading performance; explicit unavailable state for all |
+| `/trades?journal=<scope>` | Trades | Selected journal records and entry |
+| `/analytics?journal=<scope>` | Analytics | Selected journal analytics |
+| `/coach?journal=<scope>` | Coach | Requires an individual journal |
+| `/journals` | Journals | Existing card management, create/edit/archive/restore/delete |
+| `/journals/:id/settings` | Journal settings | Financial configuration, fields, MT5 import and management |
+| `/settings` | Personal settings | Profile, preferences, timezone, security and AI provider |
+
+Legacy `/journal/:id?tab=...` URLs redirect with the same journal and subview. `/workspace/:id` and `/workspace/:id/hub` also remain compatible. See docs/NAVIGATION_AND_SCOPE.md for refresh/history behavior.
 
 ---
 
-## Trading Journal (`/workspace/:id`)
+## Trades (`/trades?journal=<id>`)
 
 The workspace page is a pure trading journal — no charts or KPIs.
 
@@ -145,7 +149,7 @@ The workspace page is a pure trading journal — no charts or KPIs.
 
 ---
 
-## Performance Hub (`/workspace/:id/hub`)
+## Detailed analytics (`/analytics?journal=<id>`)
 
 A centralised analytics command centre. All trade data is fetched once and filtered client-side — year selection never triggers a network round-trip.
 
@@ -192,16 +196,16 @@ All domain hooks pull `workspaceId` from `useWorkspace()` and pass it as the fir
 ### API Contract (workspace-scoped)
 
 ```
-GET/POST              /api/workspaces/
-GET/PATCH/DELETE      /api/workspaces/{id}/
+GET/POST              /api/journals/
+GET/PATCH/DELETE      /api/journals/{id}/
 
-GET  /api/workspaces/{id}/dashboard/summary/
-GET  /api/workspaces/{id}/analytics/equity-curve/?period=weekly|monthly|yearly
-GET  /api/workspaces/{id}/analytics/win-loss-distribution/
-GET  /api/workspaces/{id}/analytics/pnl-by-setup/
+GET  /api/journals/{id}/dashboard/summary/
+GET  /api/journals/{id}/analytics/equity-curve/?period=weekly|monthly|yearly
+GET  /api/journals/{id}/analytics/win-loss-distribution/
+GET  /api/journals/{id}/analytics/pnl-by-setup/
 
-GET/POST              /api/workspaces/{id}/trades/
-GET/PATCH/DELETE      /api/workspaces/{id}/trades/{tradeId}/
+GET/POST              /api/journals/{id}/trades/
+GET/PATCH/DELETE      /api/journals/{id}/trades/{tradeId}/
 ```
 
 ---
