@@ -67,7 +67,7 @@ function JournalPage({ section }) {
       {journal.is_archived && <p role="status" className="nx-surface mb-4 p-4 text-sm">{t("This journal is archived. Its history and configuration are preserved and excluded from active-journal scope.")}</p>}
       {actionError && <p role="alert" className="mb-4 text-sm text-destructive">{actionError}</p>}
       {section === "overview" && <OverviewTab journal={journal} jLoading={loading} onNavigate={navigateTab} syntheticEnabled={!!journal.synthetic_data_enabled} />}
-      {section === "trades" && <TradesTab journalId={journal.id} breakEvenMethod={journal.breakEvenMethod ?? "ratio"} refreshKey={refreshKey} />}
+      {section === "trades" && <TradesTab key={`${journal.id}:${refreshKey}`} journalId={journal.id} breakEvenMethod={journal.breakEvenMethod ?? "ratio"} refreshKey={refreshKey} />}
       {section === "analytics" && <>
         <nav className="nx-tabs mb-6" aria-label={t("Analytics sections")}>
           <button className="nx-tab" aria-current={view !== "breakdown" ? "page" : undefined} onClick={() => changeView("performance")}>{t("Performance")}</button>

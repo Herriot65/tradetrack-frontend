@@ -47,7 +47,7 @@ export function JournalProvider({ children }) {
   const location = useLocation();
   const navigate = useNavigate();
   const scopeKey = `journal_scope_${user?.id ?? "anonymous"}`;
-  const settingsId = location.pathname.match(/^\/journals\/(\d+)\/settings$/)?.[1];
+  const settingsId = location.pathname.match(/^\/journals\/([^/]+)\/settings$/)?.[1];
   let savedScope = "all";
   try { savedScope = localStorage.getItem(scopeKey) ?? localStorage.getItem("last_journal_id") ?? "all"; } catch { /* URL still works without storage. */ }
   const journalScope = settingsId ?? readScope(new URLSearchParams(location.search).get("journal"), savedScope);

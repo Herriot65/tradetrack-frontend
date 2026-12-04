@@ -38,6 +38,11 @@ try {
   return reply([]);
  });
  const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
+ async function capture(options) {
+  await page.evaluate(()=>document.fonts.ready);
+  await page.evaluate(()=>Promise.allSettled(document.getAnimations().filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a=>a.finished)));
+  await page.screenshot(options);
+ }
  const main=page.locator('#main-content');
  const heading=title=>main.getByRole('heading',{name:title,exact:true,level:1}).waitFor();
  const selector=()=>page.locator('header').getByRole('button',{name:'Switch journal',exact:true});
@@ -92,6 +97,9 @@ try {
  await card('New research').getByRole('button',{name:'Delete journal New research',exact:true}).click();
  dialog=page.getByRole('dialog');await dialog.getByRole('button',{name:'Cancel',exact:true}).click();assert.equal(journals.length,3);
  await card('New research').getByRole('button',{name:'Delete journal New research',exact:true}).click();dialog=page.getByRole('dialog');await dialog.getByRole('button',{name:'Delete',exact:true}).click();await dialog.waitFor({state:'detached'});assert.equal(journals.length,2);
+ await page.goto('http://127.0.0.1:4219/journals/not-an-id/settings?journal=1');await heading('Journal settings');
+ await main.getByRole('heading',{name:'Journal unavailable',exact:true}).waitFor();
+ assert.equal(await main.getByRole('button',{name:'Edit journal settings',exact:true}).count(),0);
  // Legacy links keep their actual journal and subview rather than selecting the first journal.
  for(const [url,path] of [['/journal/2?tab=overview','/dashboard'],['/journal/2?tab=trades','/trades'],['/journal/2?tab=breakdown','/analytics'],['/journal/2?tab=custom-fields','/journals/2/settings'],['/workspace/2/hub','/analytics']]) {
   await page.goto(`http://127.0.0.1:4219${url}`);await page.waitForURL(current=>current.pathname===path && current.searchParams.get('journal')==='2');
@@ -110,23 +118,23 @@ try {
  for(const width of [1440,768,390]) {
   await page.setViewportSize({width,height:1050});await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);
   await page.evaluate(()=>Promise.allSettled(document.getAnimations().filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a=>a.finished)));
-  await page.screenshot({path:`artifacts/checkpoint-2/journals-${width}.png`,fullPage:true});
+  await capture({path:`artifacts/checkpoint-2/journals-${width}.png`,fullPage:true});
  }
  await page.getByRole('button',{name:'Open navigation',exact:true}).click();
  assert.equal(await page.getByRole('navigation',{name:'Main sections',exact:true}).getByRole('link').count(),4);
  await page.getByRole('link',{name:'Trades',exact:true}).click();await heading('Trades');
  assert.equal(await page.getByRole('button',{name:'Open navigation',exact:true}).getAttribute('aria-expanded'),'false');
  await main.getByRole('heading',{name:'Select a journal to continue',exact:true}).waitFor();
- await page.screenshot({path:'artifacts/checkpoint-2/trades-all-mobile.png',fullPage:true});
+ await capture({path:'artifacts/checkpoint-2/trades-all-mobile.png',fullPage:true});
  await page.goto('http://127.0.0.1:4219/settings?journal=all');await heading('Personal settings');
- await page.screenshot({path:'artifacts/checkpoint-2/personal-settings-mobile.png',fullPage:true});
+ await capture({path:'artifacts/checkpoint-2/personal-settings-mobile.png',fullPage:true});
  await page.setViewportSize({width:1440,height:1050});
- await page.screenshot({path:'artifacts/checkpoint-2/personal-settings-desktop.png',fullPage:true});
+ await capture({path:'artifacts/checkpoint-2/personal-settings-desktop.png',fullPage:true});
  await page.goto('http://127.0.0.1:4219/journals/1/settings?journal=1');await heading('Journal settings');
- await page.screenshot({path:'artifacts/checkpoint-2/journal-settings-desktop.png',fullPage:true});
+ await capture({path:'artifacts/checkpoint-2/journal-settings-desktop.png',fullPage:true});
  await page.setViewportSize({width:390,height:1050});
  await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);
- await page.screenshot({path:'artifacts/checkpoint-2/journal-settings-mobile.png',fullPage:true});
+ await capture({path:'artifacts/checkpoint-2/journal-settings-mobile.png',fullPage:true});
  assert.deepEqual(errors,[]);
  assert.ok(writes.some(w=>w.data?.is_archived===true));assert.ok(writes.some(w=>w.data?.is_archived===false));
  console.log('PASS: scope/navigation/history/legacy links, management CRUD/archive/restore, settings separation, language/theme, mobile drawer.');
