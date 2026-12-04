@@ -11,3 +11,11 @@ test('stale local configuration requires review even when backend values equal d
  assert.deepEqual(metadataConflicts(server,{startingCapital:0,breakEvenValue:0}),[]);
  assert.equal(server.starting_capital,'0.00');
 });
+
+import {journalSchema} from '../src/schemas/journalSchema.js';
+test('unknown capital remains absent during creation and negative capital is rejected', () => {
+ const fields = {name:'Research',journalType:'backtest',currency:'EUR',breakEvenMethod:'ratio',breakEvenValue:''};
+ assert.equal(journalSchema.parse({...fields,startingCapital:''}).startingCapital,undefined);
+ assert.equal(journalSchema.parse({...fields,startingCapital:0}).startingCapital,0);
+ assert.equal(journalSchema.safeParse({...fields,startingCapital:-1}).success,false);
+});
