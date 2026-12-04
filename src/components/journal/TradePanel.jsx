@@ -211,6 +211,7 @@ export default function TradePanel({
   onDelete,
   catalog,
   journalId,
+  journal: originJournal,
   defaultUnit = "R",
 }) {
   useLanguage();
@@ -290,7 +291,7 @@ export default function TradePanel({
   const auth = useAuth();
   const timezone = auth?.user?.timezone || getUserTimezone();
   const journalContext = useJournal();
-  const journal = journalContext?.activeJournal ?? journalContext?.activeWorkspace;
+  const journal = originJournal ?? journalContext?.activeJournal ?? journalContext?.activeWorkspace;
   const currencyCode = journal?.currency || "USD";
   const currencyLabel = currencyCode === "USD" ? "$" : currencyCode;
   const capital = Number(
