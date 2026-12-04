@@ -19,6 +19,7 @@ import CalendarCard from "./CalendarCard";
 import DonutSection from "./DonutSection";
 import EquitySection from "./EquitySection";
 import KpiRow from "./KpiRow";
+import MonthlyPerformanceCard from "@/components/charts/MonthlyPerformanceCard";
 import MonthlyCard from "./MonthlyCard";
 import SequenceCards from "./SequenceCards";
 import TimingCard from "./TimingCard";
@@ -264,10 +265,11 @@ function AnalyticsTab({
       ) : (
         <>
           <KpiRow summary={analytics.summary} unit={analytics.unit}>
-            <div className="analytics-featured-insights grid gap-5">
-              <DonutSection analytics={analytics} />
-              <div className="analytics-featured-equity"><EquitySection analytics={analytics} /></div>
+            <div className="analytics-performance-pair grid items-start gap-5">
+              <EquitySection analytics={analytics} />
+              <MonthlyPerformanceCard rows={analytics.months.map(month=>({date:`${month.year}-${String(month.month+1).padStart(2,'0')}-01`,value:month.net,count:month.count}))} unit={analytics.unit} currency={journal.currency} onOpenMonth={openMonth}/>
             </div>
+            <DonutSection analytics={analytics} />
           </KpiRow>
 
           <SequenceCards analytics={analytics} onOpenTrade={setSelectedTrade} />

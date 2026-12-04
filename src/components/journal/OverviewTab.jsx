@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import SelectField from '@/components/ui/select-field';
 import KpiRow from '@/components/analytics/KpiRow';
+import MonthlyPerformanceCard from '@/components/charts/MonthlyPerformanceCard';
 import EquitySection from '@/components/analytics/EquitySection';
 import AnalyticsCard, { CardHeading, SegmentedControl } from '@/components/analytics/AnalyticsCard';
 import TradeDetailPanel from './TradeDetailPanel';
@@ -72,14 +73,15 @@ export default function OverviewTab({
       <KpiRow summary={summary} unit={analytics.unit} summaryOnly overview />
       <div className="nx-overview-grid grid items-start gap-6">
         {summary.closedCount > 0 ? <EquitySection analytics={analytics} compact equityOnly /> : <AnalyticsCard><div className="px-6 py-16 text-center"><h2 className="text-sm font-medium">{t('No closed trades yet')}</h2><p className="mt-2 text-sm text-muted-foreground">{t('Close a trade to see your equity curve. Open trades appear in recent activity below.')}</p></div></AnalyticsCard>}
+        <MonthlyPerformanceCard rows={analytics.months.map(month=>({date:`${month.year}-${String(month.month+1).padStart(2,'0')}-01`,value:month.net,count:month.count}))} unit={analytics.unit} currency={journal.currency}/>
+      </div>
         <AnalyticsCard>
           <CardHeading title={t('Trade status')} detail={t('In the selected period')} />
-          <dl className="divide-y divide-border px-5 pb-3 pt-3">
+          <dl className="grid grid-cols-2 gap-x-4 px-5 pb-3 pt-3 lg:grid-cols-4">
             {[[t('Open positions'), summary.openPositions], [t('Winning trades'), summary.wins], [t('Losing trades'), summary.losses], [t('Break-even trades'), summary.breakEven]].map(([label, value]) => <div key={label} className="flex items-center justify-between gap-4 py-4 text-sm"><dt className="text-muted-foreground">{label}</dt><dd className="font-medium tabular-nums">{value}</dd></div>)}
           </dl>
           <div className="border-t border-border p-4"><Button className="w-full" variant="ghost" onClick={() => onNavigate('analytics')}>{t('Explore analytics')}<ArrowRight className="size-4" /></Button></div>
         </AnalyticsCard>
-      </div>
       <AnalyticsCard>
         <CardHeading title={t('Recent trades')} action={<Button variant="ghost" size="sm" onClick={() => onNavigate('trades')}>{t('View trades')}<ArrowRight className="size-4" /></Button>} />
         <div className="mt-4 overflow-x-auto">

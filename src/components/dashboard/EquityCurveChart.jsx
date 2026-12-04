@@ -4,7 +4,8 @@ import { useId, useState } from "react";
 import {
   CartesianGrid,
   Line,
-  LineChart,
+  ComposedChart,
+  Area,
   ResponsiveContainer,
   ReferenceLine,
   Tooltip,
@@ -81,8 +82,8 @@ export default function EquityCurveChart({ series, normalized = false }) {
   } else {
     content = (
       <div className="nx-performance-plot"><ResponsiveContainer width="100%" height="100%" initialDimension={{width:300,height:224}}>
-        <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-          <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset={split} stopColor={theme.profit}/><stop offset={split} stopColor={theme.loss}/></linearGradient></defs>
+        <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset={split} stopColor={theme.profit}/><stop offset={split} stopColor={theme.loss}/></linearGradient><linearGradient id={`${gradientId}-area`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={theme.profit} stopOpacity={theme.areaOpacity}/><stop offset={split} stopColor={theme.profit} stopOpacity="0.015"/><stop offset={split} stopColor={theme.loss} stopOpacity="0.015"/><stop offset="1" stopColor={theme.loss} stopOpacity={theme.areaOpacity}/></linearGradient></defs>
           <CartesianGrid
             strokeDasharray="2 5"
             strokeWidth={0.6}
@@ -107,6 +108,7 @@ export default function EquityCurveChart({ series, normalized = false }) {
           />
           <ReferenceLine y={0} stroke={theme.baseline} strokeWidth={0.75}/>
           <Tooltip content={<ChartTooltip />} cursor={{stroke:theme.baseline,strokeWidth:.75}} />
+          <Area type="linear" dataKey="equity_r" baseValue={0} fill={`url(#${gradientId}-area)`} stroke="none" isAnimationActive={false} connectNulls={false} tooltipType="none"/>
           <Line
             type="linear"
             dataKey="equity_r"
@@ -117,7 +119,7 @@ export default function EquityCurveChart({ series, normalized = false }) {
             isAnimationActive={false}
             connectNulls={false}
           />
-        </LineChart>
+        </ComposedChart>
       </ResponsiveContainer></div>
     );
   }

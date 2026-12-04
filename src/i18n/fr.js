@@ -1,5 +1,14 @@
 // English source strings are stable keys; API values and user content stay unchanged.
 export default {
+  "Closed trade results by entry month": "Résultats clôturés par mois d’entrée",
+  "Realized R by closing month": "R réalisés par mois de clôture",
+  "No available monthly values": "Aucune valeur mensuelle disponible",
+  "Monthly performance": "Performance mensuelle",
+  "Closed trade results by month": "Résultats des trades clôturés par mois",
+  "Monthly performance year": "Année de performance mensuelle",
+  "Monthly performance chart": "Graphique de performance mensuelle",
+  "Tap a month to inspect performance": "Touchez un mois pour examiner la performance",
+  "Choose the monthly period to view monthly bars.": "Choisissez la période mensuelle pour afficher les barres par mois.",
   "Tap or drag to inspect a trade": "Touchez ou faites glisser pour examiner un trade",
   "Tap a cell to inspect entry times": "Touchez une case pour examiner les heures d’entrée",
   "Total trades": "Total des trades",

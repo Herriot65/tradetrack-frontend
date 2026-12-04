@@ -20,10 +20,15 @@ export default function EquitySection({ analytics, compact = false, equityOnly =
   const { equityCurve: points, unit } = analytics;
   const [index, setIndex] = useState(null);
   const point = index === null ? null : points[index] ?? null;
-  const ticks = niceTicks(Math.min(0, ...points.map(p => p.equity)), Math.max(0, ...points.map(p => p.equity)), 5);
+  const low = Math.min(0, ...points.map(p => p.equity));
+  const high = Math.max(0, ...points.map(p => p.equity));
+  const padding = (high-low || 1)*.04;
+  const domainLow = low < 0 ? low-padding : 0;
+  const domainHigh = high > 0 ? high+padding : low < 0 ? 0 : 1;
+  const ticks = niceTicks(domainLow,domainHigh,5).filter(value=>value>=domainLow && value<=domainHigh);
   const ddTicks = niceTicks(Math.min(0, ...points.map(p => p.drawdown)), 0, 3);
   const x = i => 48 + i / Math.max(1, points.length - 1) * (width - 64);
-  const y = v => 10 + plotHeight - (v - ticks[0]) / (ticks.at(-1) - ticks[0]) * plotHeight;
+  const y = v => 10 + plotHeight - (v - domainLow) / (domainHigh - domainLow) * plotHeight;
   const dy = v => drawdownTop + v / (ddTicks[0] || -1) * drawdownHeight;
   const path = (fn, key) => points.map((p, i) => `${i ? "L" : "M"}${x(i)},${fn(p[key])}`).join(" ");
   const select = event => {
