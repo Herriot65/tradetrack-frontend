@@ -33,6 +33,16 @@ try {
  await page.goto(`${origin}/login`);await page.getByLabel('Email',{exact:true}).fill('global-browser@example.test');await page.getByLabel('Password',{exact:true}).fill('Synthetic-global-123!');await page.getByRole('button',{name:'Sign in',exact:true}).click();
  await waitMetric('Total realized R','+6.00R');await waitMetric('Win rate','53.00%');
  await main.getByText('USD: 600.00',{exact:false}).waitFor();await main.getByText('EUR: 0.00',{exact:false}).waitFor();
+ async function setTimezone(zone) {
+  await page.getByRole('button',{name:'Account menu',exact:true}).click();await page.getByRole('menuitem',{name:'Personal settings',exact:true}).click();
+  await main.getByLabel('Timezone',{exact:true}).click();await page.getByRole('option',{name:zone,exact:true}).click();
+  await main.getByRole('button',{name:'Save preferences',exact:true}).click();await waitMetric('Total realized R','+6.00R');
+ }
+ await setTimezone('Pacific/Kiritimati');
+ // A +14:00 midnight bucket is still November 1 in the requested timezone,
+ // even though its UTC instant is October 31. Labels must not shift it.
+ await main.getByText('Nov 1, 2026',{exact:true}).first().waitFor();
+ await setTimezone('UTC');
  await capture('dashboard-desktop');
  await main.getByRole('button',{name:'%',exact:true}).click();await main.getByText('Global percentage returns are unavailable: a valid capital and cash-flow methodology is required.',{exact:true}).waitFor();
  await main.getByRole('button',{name:'R',exact:true}).click();

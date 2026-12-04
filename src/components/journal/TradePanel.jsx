@@ -182,7 +182,7 @@ function F({ label, error, children, span2 = false, action, id }) {
   );
 }
 
-// Number input prefixed with a dollar sign
+// Number input prefixed with the originating journal currency
 function DollarInput({ className = "", currency = "$", ...props }) {
   useLanguage();
   return (
@@ -898,7 +898,7 @@ export default function TradePanel({
                                 : option.value !== "R"),
                             title: !canConvertPnl
                               ? "Set positive risk and a capital basis for conversion"
-                              : option.label,
+                              : option.value === "USD" ? currencyLabel : option.label,
                           }))}
                           value={
                             canConvertPnl
