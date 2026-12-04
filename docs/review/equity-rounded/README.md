@@ -1,3 +1,5 @@
+Current follow-up: [1.5px outline, adaptive density, R summary and exact date positions](../equity-detail/README.md). The screenshots below are retained as the before comparison.
+
 # Equity using the supplied rounded component
 
 The user's midpoint cubic and fixed plot-space gradient are applied to the existing equity views. Original panels stay in place; no monthly bar chart is added. Product visual review remains open.

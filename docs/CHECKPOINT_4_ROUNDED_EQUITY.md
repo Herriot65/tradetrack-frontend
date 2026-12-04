@@ -4,9 +4,9 @@ The user's SVG snippet is now the basis for the equity connector and gradient. O
 
 ## What was adopted
 
-- The exact midpoint cubic construction: `C(midX, y0, midX, y1, x1, y1)`, with horizontal tangents at each observed point. Individual SVG charts use a shared geometry helper; global Recharts charts use the equivalent built-in `bumpX` curve.
+- The exact midpoint cubic construction: `C(midX, y0, midX, y1, x1, y1)`, with horizontal tangents at each observed point. Individual SVG charts use a shared geometry helper; global Recharts charts use the equivalent built-in `bumpX` curve up to 60 finite plotted observations. Above 60, both renderers use linear segments without dropping any observations. The individual pre-trade zero baseline counts as a plotted point.
 - Fixed-frame `gradientUnits="userSpaceOnUse"` shading, rather than stretching a transparent gradient over the path's bounding box. Dark mode uses the supplied `#2d6a45` → `#121d17` palette. The gradient starts at the same proportional height as y=139 within the snippet's 57..389 plot frame. Light mode has its own theme-aware palette.
-- Filled area without a visible outline, with a clear zero baseline. Existing tooltip and touch/keyboard inspection are retained.
+- A visible 1.5 CSS pixel outline above the filled area, with a clear zero baseline. Existing tooltip and touch/keyboard inspection are retained.
 
 ## Safe adaptations
 
@@ -18,10 +18,20 @@ Global normalized R remains distinct from financial account equity. Existing exa
 
 ## Review and validation
 
-[Current rendered screenshots and results](review/equity-rounded/README.md)
+[Current rendered screenshots and results](review/equity-detail/README.md)
 
-Five new geometry checks cover the supplied cubic commands, equality with Recharts `bumpX`, dense monotonic/bounded sampling of rising/falling/flat/sign-crossing segments, gaps versus real zero, and the reference gradient frame. The configured frontend suite now includes ten test files. Current browser results, numerical comparison, lint/build and real Django/PostgreSQL acceptance are linked in the review directory.
+Seven geometry checks cover the supplied cubic commands, equality with Recharts `bumpX`, dense monotonic/bounded sampling of rising/falling/flat/sign-crossing segments, gaps versus real zero, and the reference gradient frame. The configured frontend suite now includes ten test files. Current browser results, numerical comparison, lint/build and real Django/PostgreSQL acceptance are linked in the review directory.
 
 No backend runtime, model, migration, API or financial-definition changes. Existing Coach/cloud-draft/theme-fixture debt remains documented; the full backend suite is not rerun for this paint/interpolation change. The supplied code supersedes the earlier linear-only rendering guidance; product visual acceptance remains open. Existing Phase A branches/draft PRs remain unmerged and undeployed.
 
-Executed results: ten frontend test files pass, including all five new geometry checks; lint and production build pass. The 32 scope/page/theme/viewport browser views pass, and all KPI/status/table values match the previous delivery. Positive/negative/mixed/missing/empty/truncated scenarios and the final built frontend → Django → isolated PostgreSQL workflow pass. Source implementation: `5331424`.
+Executed results: ten frontend test files pass, including all seven geometry checks; lint and production build pass. The 32 scope/page/theme/viewport browser views pass, and all KPI/status/table values match the previous delivery. Positive/negative/mixed/missing/empty/truncated scenarios and the final built frontend → Django → isolated PostgreSQL workflow pass. The original supplied-component implementation was `5331424`; the follow-up refinement is recorded in the current review gallery.
+
+## Follow-up: outline, R summary and exact date positions
+
+Implemented and verified: 1.5px visible outline, linear segments above 60 plotted observations, and a shared subtitle displaying total R and maximum drawdown in R. Global subtitles use the backend exact trade-level R scalars, never drawdown inferred from bucketed chart data. Individual subtitles reuse the existing R analytics reducer, including when the visible curve uses money or percentages. Missing values remain unavailable rather than zero; a genuine zero return remains a valid zero.
+
+Date ticks are selected from unique actual observation indices and placed at those points' exact x coordinates. Observation-index spacing is retained; this does not introduce a continuous calendar scale. The individual zero baseline is labelled Start (Départ in French); remaining labels show actual dates. End-label anchors avoid clipping. A single global observation displays one correctly positioned marker/date rather than an invented second record. A single individual trade retains its existing zero baseline plus trade observation. Empty data uses the existing empty state.
+
+Validation: ten configured frontend test files pass (including seven geometry checks); lint/build pass. All 32 scope/page/theme/width views pass, with unchanged KPI/status/table values against the previous delivery. The new browser edge suite covers 28 individual/global/theme cases for negative, empty, single, zero and 59/60/61 records, plus 320/768/1440px sweeps. It verifies path endpoints, exact date tick alignment, adaptive interpolation, line weight, subtitle R integrity under monetary display and no page overflow. The real built frontend → Django → isolated PostgreSQL acceptance passes without API mocks. Review screenshots were visually inspected. No backend runtime/API/database changes or dependencies were introduced; the full backend suite was not rerun for this follow-up. Existing Coach, cloud-draft and legacy theme-fixture debt remains for Checkpoint 5. Physical Safari/iOS remains untested; product visual acceptance remains open.
+
+Current implementation commit: `7e56e12`. Additional missing/truncated/currency/touch browser scenarios pass. Largest production JavaScript chunk remains approximately 414KB.
