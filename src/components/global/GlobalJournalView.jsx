@@ -69,7 +69,7 @@ function GlobalContent({section,params,change,unit}) {
     {unit==='%'?<p className="nx-surface p-5">{t('Global percentage returns are unavailable: a valid capital and cash-flow methodology is required.')}</p>:unit==='Money'?null:<>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <KpiCard label="Total realized R" value={formatValue(m.total_r,'R')} detail="Eligible realized R trades"/>
-        <KpiCard label="Win rate" value={shown(m.win_rate,'%')} detail="Eligible wins, losses and break-even"/>
+        <KpiCard outcomes={{wins:m.wins,losses:m.losses,breakEven:m.break_even}} label="Win rate" value={shown(m.win_rate,'%')} detail="Eligible wins, losses and break-even"/>
         <KpiCard label="Average R / Expectancy" value={formatValue(m.average_r,'R')} detail="Per eligible realized R trade"/>
         <KpiCard label="Profit factor (R)" value={shown(m.profit_factor_r)} detail="Positive R ÷ absolute negative R"/>
         <KpiCard label="Normalized R drawdown" value={formatValue(data.normalized_max_drawdown_r,'R')} detail="Not financial account drawdown"/>

@@ -1,0 +1,2 @@
+.nx-performance-plot { height: 224px; min-width: 0; touch-action: pan-y; }
+@media (max-width: 500px) { .nx-performance-plot { height: 180px; } }

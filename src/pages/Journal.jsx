@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { FileUp, Settings2 } from "lucide-react";
 import { useLanguage } from "@/i18n/useLanguage";
 import { useJournal } from "@/journals/useJournal";
 import { scopeHref } from "@/journals/journalScope";
-import GlobalJournalView from "@/components/global/GlobalJournalView";
+const GlobalJournalView = lazy(() => import("@/components/global/GlobalJournalView"));
 import AppShell from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import OverviewTab from "@/components/journal/OverviewTab";
@@ -17,7 +17,7 @@ import { MT5ImportDialog } from "@/components/journal/MT5ImportDialog";
 
 export default function Journal({ section = "trades" }) {
   const { journalScope } = useJournal();
-  if (journalScope === "all" && section !== "settings") return <GlobalJournalView section={section} />;
+  if (journalScope === "all" && section !== "settings") return <Suspense fallback={<p role="status">Loading…</p>}><GlobalJournalView section={section} /></Suspense>;
   return <JournalPage key={`${section}:${journalScope}`} section={section} />;
 }
 function JournalPage({ section }) {

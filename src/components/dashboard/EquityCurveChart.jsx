@@ -1,11 +1,12 @@
 import { translate as t } from "@/i18n/language";
 import { useLanguage } from "@/i18n/useLanguage";
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   CartesianGrid,
   Line,
   LineChart,
   ResponsiveContainer,
+  ReferenceLine,
   Tooltip,
   XAxis,
   YAxis,
@@ -16,6 +17,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useEquityCurve } from "@/hooks/useEquityCurve";
 import { formatDate, formatR } from "@/lib/formatters";
 
+import {chartTheme as theme} from "@/components/charts/chartTheme";
+import TooltipSurface from "@/components/charts/ChartTooltip";
+import "@/components/charts/charts.css";
 import ChartCard from "./ChartCard";
 import EmptyState from "./EmptyState";
 import ErrorMessage from "./ErrorMessage";
@@ -31,21 +35,20 @@ function ChartTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
 
   return (
-    <div className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs shadow-xl">
-      <p className="text-muted-foreground">{formatDate(label)}</p>
-      <p className="font-medium text-emerald-400">
-        {formatR(payload[0].value)}
-      </p>
-    </div>
+    <TooltipSurface title={formatDate(label)}><p className="font-medium" style={{color:payload[0].value < 0 ? theme.loss : theme.profit}}>{formatR(payload[0].value)}</p></TooltipSurface>
   );
 }
 
 export default function EquityCurveChart({ series, normalized = false }) {
   useLanguage();
+  const gradientId=useId().replaceAll(":", "");
   const [period, setPeriod] = useState("weekly");
   const query = useEquityCurve(period);
   const { loading, error, refetch } = series ? {loading:false,error:null,refetch:query.refetch} : query;
   const data = series ?? query.data;
+  const values=(data??[]).map(p=>p.equity_r).filter(v=>v!=null && Number.isFinite(Number(v))).map(Number);
+  const max=Math.max(0,...values),min=Math.min(0,...values);
+  const split=max===min ? 0 : max/(max-min);
 
   const periodToggle = (
     <div className="flex gap-1">
@@ -77,40 +80,45 @@ export default function EquityCurveChart({ series, normalized = false }) {
     );
   } else {
     content = (
-      <ResponsiveContainer width="100%" height={260}>
+      <div className="nx-performance-plot"><ResponsiveContainer width="100%" height="100%" initialDimension={{width:300,height:224}}>
         <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset={split} stopColor={theme.profit}/><stop offset={split} stopColor={theme.loss}/></linearGradient></defs>
           <CartesianGrid
-            strokeDasharray="3 3"
-            stroke="var(--chart-neutral)"
+            strokeDasharray="2 5"
+            strokeWidth={0.6}
+            stroke={theme.grid}
             vertical={false}
           />
           <XAxis
             dataKey="date"
             tickFormatter={(v) => formatDate(v)}
-            stroke="var(--text-tertiary)"
-            fontSize={11}
+            stroke="var(--ink-muted)"
+            fontSize={theme.axisSize}
             tickLine={false}
             axisLine={false}
           />
           <YAxis
             tickFormatter={(v) => `${v}R`}
-            stroke="var(--text-tertiary)"
-            fontSize={11}
+            stroke="var(--ink-muted)"
+            fontSize={theme.axisSize}
             tickLine={false}
             axisLine={false}
             width={48}
           />
-          <Tooltip content={<ChartTooltip />} />
+          <ReferenceLine y={0} stroke={theme.baseline} strokeWidth={0.75}/>
+          <Tooltip content={<ChartTooltip />} cursor={{stroke:theme.baseline,strokeWidth:.75}} />
           <Line
-            type={normalized ? "linear" : "monotone"}
+            type="linear"
             dataKey="equity_r"
-            stroke="var(--gain)"
-            strokeWidth={2}
-            dot={{ r: 3, fill: "var(--gain)" }}
-            activeDot={{ r: 5 }}
+            stroke={`url(#${gradientId})`}
+            strokeWidth={theme.line}
+            dot={false}
+            activeDot={{ r: theme.activeRadius, stroke: "var(--surface-card)", strokeWidth: 1 }}
+            isAnimationActive={false}
+            connectNulls={false}
           />
         </LineChart>
-      </ResponsiveContainer>
+      </ResponsiveContainer></div>
     );
   }
 
