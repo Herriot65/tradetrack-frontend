@@ -39,7 +39,8 @@
     "test:cloud-drafts": "node tests/cloud-drafts-browser.mjs",
     "test:new-entry-actions": "node tests/new-entry-actions-browser.mjs",
     "test:coach-settings": "npm run build && node tests/coach-settings-browser.mjs",
-    "test:phase-a-navigation": "node tests/phase-a-navigation-browser.mjs"
+    "test:phase-a-navigation": "node tests/phase-a-navigation-browser.mjs",
+    "test:global": "node tests/global-journal-browser.mjs"
   },
   "dependencies": {
     "@date-fns/tz": "^1.4.1",

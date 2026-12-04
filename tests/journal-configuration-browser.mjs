@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {emptyGlobalPerformance} from './global-fixtures.mjs';
 import {createServer} from 'vite';
 import {pathToFileURL} from 'node:url';
 import {mkdir} from 'node:fs/promises';
@@ -17,6 +18,7 @@ try {
  });
  await context.route(url=>url.pathname.startsWith('/api/'),async route=>{
   const p=new URL(route.request().url()).pathname;
+  if(p==='/api/dashboard/summary/'||p==='/api/analytics/performance/')return route.fulfill({json:emptyGlobalPerformance()});
   if(p==='/api/auth/me/')return route.fulfill({json:{id:1,email:'test@example.test',theme:'dark'}});
   if(p==='/api/journals/')return route.fulfill({json:[journal]});
   if(p==='/api/journals/1/' && route.request().method()==='PATCH'){

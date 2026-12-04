@@ -1,5 +1,6 @@
 // Actual app/router/providers; isolated API fixtures, no production data.
 import assert from 'node:assert/strict';
+import {emptyGlobalPerformance} from './global-fixtures.mjs';
 import {createServer} from 'vite';
 import {pathToFileURL} from 'node:url';
 import {mkdir} from 'node:fs/promises';
@@ -18,6 +19,7 @@ try {
   const req=route.request(),p=new URL(req.url()).pathname,method=req.method();
   requests.push(p);
   const reply=(data,status=200)=>route.fulfill({json:data,status});
+  if(p==='/api/dashboard/summary/'||p==='/api/analytics/performance/')return reply(emptyGlobalPerformance());
   if(p==='/api/auth/me/') {if(method==='PATCH')Object.assign(user,req.postDataJSON());return reply(user);}
   if(p==='/api/auth/coach-settings/')return reply({provider:'server',providers:[],server_configured:false,server_model:'test'});
   if(p==='/api/journals/'){
@@ -50,7 +52,7 @@ try {
  async function nav(name){await page.getByRole('navigation',{name:'Main sections',exact:true}).getByRole('link',{name,exact:true}).click();await heading(name);}
  await mkdir('artifacts/checkpoint-2',{recursive:true});
  await page.goto('http://127.0.0.1:4219/dashboard?journal=all');await heading('Dashboard');
- await main.getByRole('heading',{name:'Select a journal to continue',exact:true}).waitFor();
+ await main.getByText('No realized R data',{exact:true}).waitFor();
  assert.equal(requests.filter(p=>p.includes('/trades/')).length,0,'All does not load a hidden journal');
  await selector().click();
  assert.deepEqual(await page.getByRole('menuitem').allTextContents(),['All journals','Live Journal','Research','New journal','Manage journals']);
@@ -61,8 +63,8 @@ try {
  await page.reload();await heading('Trades');assert.ok((await selector().innerText()).includes('Research'));
  await page.goBack();await heading('Trades');assert.ok(page.url().includes('journal=1'));
  await page.goForward();await heading('Trades');assert.ok(page.url().includes('journal=2'));
- await choose('All journals');await main.getByRole('heading',{name:'Select a journal to continue',exact:true}).waitFor();
- await nav('Analytics');await main.getByRole('heading',{name:'Select a journal to continue',exact:true}).waitFor();
+ await choose('All journals');await main.getByText('No trades match your filters',{exact:true}).waitFor();
+ await nav('Analytics');await main.getByText('No realized R data',{exact:true}).waitFor();
  await nav('AI Coach');await main.getByText('Select an individual journal to work with your coach.',{exact:true}).waitFor();
  const beforeCoach=requests.filter(p=>p.includes('/coach/chat/')).length;
  assert.equal(beforeCoach,0,'Coach never loads a hidden journal while showing All');
@@ -124,7 +126,7 @@ try {
  assert.equal(await page.getByRole('navigation',{name:'Main sections',exact:true}).getByRole('link').count(),4);
  await page.getByRole('link',{name:'Trades',exact:true}).click();await heading('Trades');
  assert.equal(await page.getByRole('button',{name:'Open navigation',exact:true}).getAttribute('aria-expanded'),'false');
- await main.getByRole('heading',{name:'Select a journal to continue',exact:true}).waitFor();
+ await main.getByText('No trades match your filters',{exact:true}).waitFor();
  await capture({path:'artifacts/checkpoint-2/trades-all-mobile.png',fullPage:true});
  await page.goto('http://127.0.0.1:4219/settings?journal=all');await heading('Personal settings');
  await capture({path:'artifacts/checkpoint-2/personal-settings-mobile.png',fullPage:true});
