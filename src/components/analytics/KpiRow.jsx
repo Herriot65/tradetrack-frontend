@@ -22,7 +22,7 @@ const DEFINITIONS = {
   "Payoff ratio": "Average win divided by the absolute average loss.",
   "Max drawdown": "Largest decline from an equity peak, including the initial zero baseline.",
 };
-function KpiCard({ label, value, detail, tone = "text-ink" }) {
+export function KpiCard({ label, value, detail, tone = "text-ink" }) {
   useLanguage();
   return (
     <div className="analytics-card relative min-w-0 overflow-hidden rounded-xl border border-hairline bg-surface-card px-4 py-5 min-[900px]:px-5 min-[900px]:py-6">

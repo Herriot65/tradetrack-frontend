@@ -12,6 +12,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { scopeHref, readScope } from "./journalScope";
 import { useAuth } from "@/auth/useAuth";
 
+import { clearQueryCache } from "@/lib/queryCache";
 import { metadataConflicts, journalPayload } from "./journalConfiguration";
 
 const metaKey = (id) => `journal_meta_${id}`;
@@ -51,6 +52,15 @@ export function JournalProvider({ children }) {
   let savedScope = "all";
   try { savedScope = localStorage.getItem(scopeKey) ?? localStorage.getItem("last_journal_id") ?? "all"; } catch { /* URL still works without storage. */ }
   const journalScope = settingsId ?? readScope(new URLSearchParams(location.search).get("journal"), savedScope);
+
+  let savedType = "trading";
+  try { savedType = localStorage.getItem(`${scopeKey}_type`) ?? "trading"; } catch { /* URL scope still works. */ }
+  const requestedType = new URLSearchParams(location.search).get("journal_type") ?? savedType;
+  const journalTypeFilter = requestedType === "backtest" ? "backtest" : requestedType === "all" && location.pathname === "/trades" ? "all" : "trading";
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    try { localStorage.setItem(`${scopeKey}_type`, journalTypeFilter); } catch { /* Local preference is optional. */ }
+  }, [journalTypeFilter, scopeKey, isAuthenticated]);
 
   const [journals, setJournals] = useState([]);
   const activeJournal = journalScope === "all" ? null : journals.find(journal => String(journal.id) === journalScope) ?? null;
@@ -126,6 +136,7 @@ export function JournalProvider({ children }) {
   const updateJournal = useCallback(
     async (id, payload) => {
       const updated = await apiUpdate(id, journalPayload(payload));
+      clearQueryCache();
       const enriched = enrichJournal(updated);
       setJournals((prev) => prev.map((j) => (j.id === id ? enriched : j)));
       if (payload.displayUnit == null) setAnalyticsVersion((v) => v + 1);
@@ -137,6 +148,7 @@ export function JournalProvider({ children }) {
   const setSyntheticData = useCallback(async (id, enabled) => {
     const result = enabled ? await apiEnableSynthetic(id) : await apiDisableSynthetic(id);
 
+    clearQueryCache();
     const patch = { synthetic_data_enabled: !!result.enabled };
     setJournals((prev) => prev.map((j) => (j.id === id ? { ...j, ...patch } : j)));
     setAnalyticsVersion((v) => v + 1);
@@ -146,6 +158,7 @@ export function JournalProvider({ children }) {
   const deleteJournal = useCallback(
     async (id) => {
       await apiDelete(id);
+      clearQueryCache();
       try {
         localStorage.removeItem(metaKey(id));
       } catch {
@@ -167,13 +180,14 @@ export function JournalProvider({ children }) {
     await load();
   }, [load]);
 
-  const refreshAnalytics = useCallback(() => setAnalyticsVersion(version => version + 1), []);
+  const refreshAnalytics = useCallback(() => { clearQueryCache(); setAnalyticsVersion(version => version + 1); }, []);
 
   const value = {
     // Primary journal API
     journals,
     activeJournals,
     journalScope,
+    journalTypeFilter,
     resolveMetadata,
     activeJournal,
     selectJournal,

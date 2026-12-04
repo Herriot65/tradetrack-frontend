@@ -40,10 +40,12 @@ function ChartTooltip({ active, payload, label }) {
   );
 }
 
-export default function EquityCurveChart() {
+export default function EquityCurveChart({ series, normalized = false }) {
   useLanguage();
   const [period, setPeriod] = useState("weekly");
-  const { data, loading, error, refetch } = useEquityCurve(period);
+  const query = useEquityCurve(period);
+  const { loading, error, refetch } = series ? {loading:false,error:null,refetch:query.refetch} : query;
+  const data = series ?? query.data;
 
   const periodToggle = (
     <div className="flex gap-1">
@@ -69,7 +71,7 @@ export default function EquityCurveChart() {
   } else if (!data?.length) {
     content = (
       <EmptyState
-        title={t("No equity data yet")}
+        title={t(normalized ? "No realized R data" : "No equity data yet")}
         description={t("Close some trades to see your cumulative R curve.")}
       />
     );
@@ -100,7 +102,7 @@ export default function EquityCurveChart() {
           />
           <Tooltip content={<ChartTooltip />} />
           <Line
-            type="monotone"
+            type={normalized ? "linear" : "monotone"}
             dataKey="equity_r"
             stroke="var(--gain)"
             strokeWidth={2}
@@ -114,9 +116,9 @@ export default function EquityCurveChart() {
 
   return (
     <ChartCard
-      title={t("Equity Curve")}
-      description={t("Cumulative R over time")}
-      action={periodToggle}
+      title={t(normalized ? "Normalized R performance" : "Equity Curve")}
+      description={t(normalized ? "Cumulative realized R, not account equity" : "Cumulative R over time")}
+      action={series ? null : periodToggle}
     >
       {content}
     </ChartCard>

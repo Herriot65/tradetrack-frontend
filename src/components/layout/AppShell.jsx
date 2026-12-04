@@ -164,7 +164,7 @@ export default function AppShell({ children }) {
         </div>
         <nav className="flex-1 space-y-2 overflow-y-auto px-3 py-6" aria-label={t('Main sections')}>
           {destinations.map(item=><Hint key={item.id} label={t(item.label)}>
-            <Link to={scopeHref(item.href, journalScope)} className="nx-nav-item" data-active={section===item.id}
+            <Link to={scopeHref(item.href, journalScope, location.search)} className="nx-nav-item" data-active={section===item.id}
               aria-label={t(item.label)} aria-current={section===item.id?'page':undefined}
               onClick={()=>setMobileOpen(false)}>
               <item.icon aria-hidden="true" className="size-[18px] shrink-0"/>
@@ -234,7 +234,7 @@ export default function AppShell({ children }) {
                   <p className="mt-1 truncate text-[11px] text-muted-foreground">{user?.email}</p>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => navigate(scopeHref("/settings", journalScope))}>
+                <DropdownMenuItem onClick={() => navigate(scopeHref("/settings", journalScope, location.search))}>
                   <Settings className="size-4" />{t("Personal settings")}</DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={logout}>
