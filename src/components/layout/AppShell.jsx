@@ -6,7 +6,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   LayoutDashboard,
-  BookOpen,
+  ArrowLeftRight,
   ChartNoAxesCombined,
   LogOut,
   Menu,
@@ -108,8 +108,8 @@ export default function AppShell({ children }) {
     return journal ? `/journal/${journal.id}?${params}` : '/dashboard';
   }
   const destinations = [
-    {id:'overview', label:'Overview', icon:LayoutDashboard, tab:'overview'},
-    {id:'journal', label:'Journal', icon:BookOpen, tab:'trades'},
+    {id:'overview', label:'Dashboard', icon:LayoutDashboard, tab:'overview'},
+    {id:'journal', label:'Trades', icon:ArrowLeftRight, tab:'trades'},
     {id:'analytics', label:'Analytics', icon:ChartNoAxesCombined, tab:'analytics'},
     {id:'coach', label:'AI Coach', icon:Sparkles, href:'/coach'},
   ];
@@ -181,11 +181,6 @@ export default function AppShell({ children }) {
           </Hint>)}
         </nav>
         <div className="space-y-2 border-t border-border/60 p-3">
-          <Hint label={t('Settings')}>
-            {journal ? <Link to={sectionLink('settings')} className="nx-nav-item" data-active={section==='settings'} aria-label={t('Settings')} aria-current={section==='settings'?'page':undefined} onClick={()=>setMobileOpen(false)}>
-              <Settings aria-hidden="true" className="size-[18px] shrink-0"/><span className="nx-nav-label">{t('Settings')}</span>
-            </Link> : <button type="button" className="nx-nav-item w-full" aria-label={t('Settings')} onClick={()=>{setMobileOpen(false);setSettingsOpen(true);}}><Settings className="size-[18px] shrink-0"/><span className="nx-nav-label">{t('Settings')}</span></button>}
-          </Hint>
           <button
             type="button"
             onClick={toggleCollapsed}

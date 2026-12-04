@@ -243,8 +243,8 @@ export default function Journal() {
   const requestedTab = searchParams.get("tab") ?? "trades";
   const activeTab = ['overview','trades','analytics','breakdown','settings','custom-fields'].includes(requestedTab) ? requestedTab : 'trades';
   const section = ['analytics','breakdown'].includes(activeTab) ? 'analytics' : ['settings','custom-fields'].includes(activeTab) ? 'settings' : activeTab === 'overview' ? 'overview' : 'journal';
-  const sectionTitle = {overview:'Overview',journal:'Journal',analytics:'Analytics',settings:'Settings'}[section];
-  const sectionDescription = {overview:'A clear view of your trading performance.',journal:'Review your trades and the decisions behind them.',analytics:'Understand your trading performance.',settings:'Manage your account and trading workspace.'}[section];
+  const sectionTitle = {overview:'Dashboard',journal:'Trades',analytics:'Analytics',settings:'Journal settings'}[section];
+  const sectionDescription = {overview:'A clear view of your trading performance.',journal:'Review your trades and the decisions behind them.',analytics:'Understand your trading performance.',settings:'Manage your journal configuration.'}[section];
   function setActiveTab(tab) {
     setSearchParams(current => {const next = new URLSearchParams(current);next.set('tab',tab);return next;});
   }

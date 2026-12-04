@@ -171,7 +171,7 @@ export default function Dashboard() {
               <p className={immersive ? "nx-hero-tag" : "nx-eyebrow mb-3"}>{immersive && <span />}{t("Your trading workspace")}</p>
               {immersive && <p className="nx-welcome">{user?.first_name ? t("Welcome back, {name}.", { name: user.first_name }) : t("Welcome back.")}</p>}
               <h1 className="nx-page-title">
-                {t("Trading accounts")}
+                {t("Trading journals")}
               </h1>
               <p className="nx-subtitle">{t("Choose an account to review your performance or manage your trades.")}</p>
               {immersive && <div className="nx-hero-actions">
@@ -202,7 +202,7 @@ export default function Dashboard() {
         {hasJournals && (
           <div>
             {immersive && <div className="nx-workspace-stats">
-              {[[Layers3, "Total accounts", journals.length], [BookOpen, "Trading accounts", journals.filter(j => j.journalType === "trading").length], [FlaskConical, "Backtest accounts", journals.filter(j => j.journalType === "backtest").length]].map(([Icon, label, value]) => <div key={label}><span className="nx-stat-icon"><Icon className="size-4" /></span><div><p>{t(label)}</p><strong>{value}</strong></div></div>)}
+              {[[Layers3, "Total journals", journals.length], [BookOpen, "Trading journals", journals.filter(j => j.journalType === "trading").length], [FlaskConical, "Backtesting journals", journals.filter(j => j.journalType === "backtest").length]].map(([Icon, label, value]) => <div key={label}><span className="nx-stat-icon"><Icon className="size-4" /></span><div><p>{t(label)}</p><strong>{value}</strong></div></div>)}
             </div>}
             <h2 className="nx-eyebrow mb-4 !text-muted-foreground">{t("Your Journals")}</h2>
             <div className="nx-account-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
