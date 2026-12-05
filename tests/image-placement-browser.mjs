@@ -32,8 +32,19 @@ try {
   const sourceButton=sourceFigure.getByRole('button',{name:'Image options for '+source.name,exact:true});await sourceButton.scrollIntoViewIfNeeded();const start=await sourceButton.boundingBox();
   await page.mouse.move(start.x+start.width/2,start.y+start.height/2);await page.mouse.down();await page.mouse.move(start.x+start.width/2+9,start.y+start.height/2,{steps:3});
   const targetFigure=targetSection.locator('[data-trade-image]').filter({has:page.getByRole('img',{name:target.name,exact:true})});
-  const zone=targetFigure.locator(`[data-image-drop][data-placement="${placement}"]`);await zone.waitFor();const end=await zone.boundingBox();
-  await page.mouse.move(end.x+end.width/2,end.y+end.height/2,{steps:10});await page.mouse.up();await page.waitForFunction(()=>!document.querySelector('[data-image-drop]'));
+  const zone=targetFigure.locator(`[data-image-drop][data-placement="${placement}"]`);await zone.waitFor();await targetFigure.scrollIntoViewIfNeeded();
+  // Activating the overlay can reflow the sheet. Re-read its live geometry rather
+  // than releasing at an obsolete coordinate in the grid gap.
+  let hit;
+  for(let attempt=0;attempt<5;attempt++){
+   const end=await zone.boundingBox();const point={x:end.x+end.width/2,y:end.y+end.height/2};
+   await page.mouse.move(point.x,point.y,{steps:10});
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   hit=await page.evaluate(({x,y})=>{const node=document.elementFromPoint(x,y)?.closest('[data-image-drop]');return node?{section:node.dataset.sectionId,image:node.dataset.imageId,placement:node.dataset.placement}:null;},point);
+   if(hit?.section===target.section&&hit?.placement===placement&&hit?.image===await targetFigure.getAttribute('data-note-image-id'))break;
+  }
+  assert.deepEqual(hit,{section:target.section,image:await targetFigure.getAttribute('data-note-image-id'),placement},'Release over the intended live drop target');
+  await page.mouse.up();await page.waitForFunction(()=>!document.querySelector('[data-image-drop]'));
  }
  for(const name of ['alpha.png','beta.png','gamma.png'])await width(name,30);
  await drag({section:'before',name:'gamma.png'},{section:'before',name:'alpha.png'},'below');

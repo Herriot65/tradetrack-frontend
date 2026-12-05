@@ -224,6 +224,7 @@ export default memo(function TradeTable({
   sort,
   onSort,
   displayUnit = "R",
+  showJournal = false,
 }) {
   useLanguage();
   useAuth(); // Subscribe to account timezone changes even when table props stay stable.
@@ -304,6 +305,7 @@ export default memo(function TradeTable({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-zinc-800/60 bg-zinc-900/95 backdrop-blur-sm">
+              {showJournal && <th className="px-3 py-2 text-left text-xs">{t("Journal")} / {t("Type")}</th>}
               {v.asset && (
                 <Th
                   sortField={sortField}
@@ -434,6 +436,7 @@ export default memo(function TradeTable({
                 onClick={() => onRowClick?.(trade)}
                 className="cursor-pointer transition-colors duration-100 hover:bg-zinc-800/50"
               >
+                {showJournal && <td className="px-3 py-3 text-xs"><span className="block font-medium">{trade.journal?.name}</span><span className="text-muted-foreground">{t(trade.journal?.journal_type === "backtest" ? "Backtesting" : "Trading")}</span></td>}
                 {v.asset && (
                   <td className="px-3 py-3.5 text-sm font-semibold text-zinc-100">
                     {typeof trade.asset === "object" ? trade.asset?.symbol : trade.asset}
@@ -476,7 +479,7 @@ export default memo(function TradeTable({
                         signed: false,
                       })}
                     </span>
-                    {displayUnit === "R" && riskDisplayAmount(trade, "USD") !== null && (
+                    {!showJournal && displayUnit === "R" && riskDisplayAmount(trade, "USD") !== null && (
                       <span className="ml-1 text-[10px] text-zinc-600">
                         · {formatValue(riskDisplayAmount(trade, "USD"), "USD", { signed: false })}
                       </span>
@@ -486,7 +489,7 @@ export default memo(function TradeTable({
                 {v.pnl && (
                   <td className="px-3 py-3.5 text-right">
                     <PnlCell
-                      pnlR={tradeAmount(trade, displayUnit)}
+                      pnlR={showJournal ? (trade.pnl_r == null ? null : Number(trade.pnl_r)) : tradeAmount(trade, displayUnit)}
                       status={trade._status}
                       unit={displayUnit}
                     />
@@ -499,12 +502,12 @@ export default memo(function TradeTable({
                 )}
                 {v.commission && (
                   <td className="px-3 py-3.5 text-xs tabular-nums text-zinc-400">
-                    ${trade.commission != null ? trade.commission : "0.00"}
+                    {showJournal ? `${trade.journal?.currency} ${trade.commission ?? "—"}` : `$${trade.commission ?? "0.00"}`}
                   </td>
                 )}
                 {v.swap && (
                   <td className="px-3 py-3.5 text-xs tabular-nums text-zinc-400">
-                    ${trade.swap != null ? trade.swap : "0.00"}
+                    {showJournal ? `${trade.journal?.currency} ${trade.swap ?? "—"}` : `$${trade.swap ?? "0.00"}`}
                   </td>
                 )}
               </tr>

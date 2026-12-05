@@ -21,20 +21,20 @@ export default function ChartCard({
   return (
     <Card
       className={cn(
-        "border-zinc-800/60 bg-zinc-950/50 ring-zinc-800/40",
+        "border-hairline bg-surface-card shadow-none",
         className
       )}
     >
       <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
         <div className="space-y-1">
-          <CardTitle className="text-base font-semibold">{t(title)}</CardTitle>
+          <CardTitle className="text-[14px] font-medium">{t(title)}</CardTitle>
           {description && (
-            <CardDescription>{t(description)}</CardDescription>
+            <CardDescription className="text-[12px] leading-5 text-ink-muted">{t(description)}</CardDescription>
           )}
         </div>
         {action}
       </CardHeader>
-      <CardContent className={cn("min-h-[280px]", contentClassName)}>
+      <CardContent className={cn("min-h-[180px]", contentClassName)}>
         {children}
       </CardContent>
     </Card>

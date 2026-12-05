@@ -17,7 +17,7 @@ try {
  assert.equal(await page.getByRole('button',{name:'Full screen',exact:true}).count(),0,'Image click is the only fullscreen action');
  assert.equal(await page.getByText('entry-chart.png',{exact:true}).count(),0,'Filenames must not consume editor space');
  assert.equal(await figures.first().evaluate(el=>getComputedStyle(el).borderTopWidth),'0px','Images have no separate card border');
- assert.equal(await page.locator('.rich-notes-editor').evaluate(el=>getComputedStyle(el).borderTopWidth),'0px','Text shares the section canvas');
+ assert.equal(await page.locator('.rich-notes-editor').first().evaluate(el=>getComputedStyle(el).borderTopWidth),'0px','Text shares the section canvas');
  async function width(name,value){await page.getByRole('button',{name:'Image options for '+name,exact:true}).tap();await page.getByRole('slider',{name:'Width of '+name,exact:true}).fill(value);await page.keyboard.press('Escape');}
  for(const viewport of [1440,390,320]){
   await page.setViewportSize({width:viewport,height:1000});await width('entry-chart.png','43');await width('exit-chart.png','43');

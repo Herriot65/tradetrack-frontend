@@ -1,11 +1,12 @@
 import { translate as t } from "@/i18n/language";
 import { useLanguage } from "@/i18n/useLanguage";
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
-  CartesianGrid,
   Line,
-  LineChart,
+  ComposedChart,
+  Area,
   ResponsiveContainer,
+  ReferenceLine,
   Tooltip,
   XAxis,
   YAxis,
@@ -16,6 +17,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useEquityCurve } from "@/hooks/useEquityCurve";
 import { formatDate, formatR } from "@/lib/formatters";
 
+import EquitySubtitle from "@/components/charts/EquitySubtitle";
+import {equityInterpolation,equityTickIndices} from "@/components/charts/equityGeometry";
+import RechartsEquityGradients from "@/components/charts/RechartsEquityGradients";
+import {chartTheme as theme} from "@/components/charts/chartTheme";
+import TooltipSurface from "@/components/charts/ChartTooltip";
+import "@/components/charts/charts.css";
 import ChartCard from "./ChartCard";
 import EmptyState from "./EmptyState";
 import ErrorMessage from "./ErrorMessage";
@@ -31,19 +38,23 @@ function ChartTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
 
   return (
-    <div className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs shadow-xl">
-      <p className="text-muted-foreground">{formatDate(label)}</p>
-      <p className="font-medium text-emerald-400">
-        {formatR(payload[0].value)}
-      </p>
-    </div>
+    <TooltipSurface title={formatDate(payload[0]?.payload?.date??label)}><p className="font-medium" style={{color:payload[0].value < 0 ? theme.loss : theme.profit}}>{formatR(payload[0].value)}</p></TooltipSurface>
   );
 }
 
-export default function EquityCurveChart() {
+export default function EquityCurveChart({ series, normalized = false, summaryR }) {
   useLanguage();
+  const gradientId=useId().replaceAll(":", "");
+  const [chartWidth,setChartWidth]=useState(300);
   const [period, setPeriod] = useState("weekly");
-  const { data, loading, error, refetch } = useEquityCurve(period);
+  const query = useEquityCurve(period);
+  const { loading, error, refetch } = series ? {loading:false,error:null,refetch:query.refetch} : query;
+  const data = series ?? query.data;
+  const indices=(data??[]).flatMap((point,i)=>point.equity_r!=null&&Number.isFinite(Number(point.equity_r))?[i]:[]);
+  const interpolation=equityInterpolation(indices.length);
+  const chartData=(data??[]).map((point,i)=>({...point,_equity_index:i}));
+  const ticks=equityTickIndices(indices.length,chartWidth<600?3:6).map(i=>indices[i]);
+
 
   const periodToggle = (
     <div className="flex gap-1">
@@ -66,57 +77,59 @@ export default function EquityCurveChart() {
     content = <Skeleton className="h-[260px] w-full rounded-lg" />;
   } else if (error) {
     content = <ErrorMessage message={error} onRetry={refetch} />;
-  } else if (!data?.length) {
+  } else if (!indices.length) {
     content = (
       <EmptyState
-        title={t("No equity data yet")}
+        title={t(normalized ? "No realized R data" : "No equity data yet")}
         description={t("Close some trades to see your cumulative R curve.")}
       />
     );
   } else {
     content = (
-      <ResponsiveContainer width="100%" height={260}>
-        <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-          <CartesianGrid
-            strokeDasharray="3 3"
-            stroke="var(--chart-neutral)"
-            vertical={false}
-          />
+      <div className="nx-performance-plot"><ResponsiveContainer onResize={width=>setChartWidth(width)} width="100%" height="100%" initialDimension={{width:300,height:224}}>
+        <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <RechartsEquityGradients id={gradientId}/>
           <XAxis
-            dataKey="date"
-            tickFormatter={(v) => formatDate(v)}
-            stroke="var(--text-tertiary)"
-            fontSize={11}
+            dataKey="_equity_index" type="number" domain={[0,Math.max(0,data.length-1)]}
+            ticks={ticks} interval={0}
+            tick={({x,y,payload})=><text data-equity-tick data-point-index={payload.value} x={x} y={y+12} textAnchor={indices.length===1?'middle':payload.value===indices[0]?'start':payload.value===indices.at(-1)?'end':'middle'} fill="var(--ink-muted)" fontSize={theme.axisSize}>{formatDate(data[payload.value]?.date)}</text>}
+            stroke="var(--ink-muted)"
+            fontSize={theme.axisSize}
             tickLine={false}
             axisLine={false}
           />
           <YAxis
             tickFormatter={(v) => `${v}R`}
-            stroke="var(--text-tertiary)"
-            fontSize={11}
+            stroke="var(--ink-muted)"
+            fontSize={theme.axisSize}
             tickLine={false}
             axisLine={false}
             width={48}
           />
-          <Tooltip content={<ChartTooltip />} />
+          <ReferenceLine y={0} stroke={theme.equityBaseline} strokeWidth={1}/>
+          <Tooltip content={<ChartTooltip />} cursor={{stroke:theme.baseline,strokeWidth:.75}} />
+          <Area type={interpolation} dataKey="equity_r" baseValue={0} fill={`url(#${gradientId}-area)`} fillOpacity={1} stroke="none" isAnimationActive={false} connectNulls={false} tooltipType="none"/>
           <Line
-            type="monotone"
+            type={interpolation}
             dataKey="equity_r"
-            stroke="var(--gain)"
-            strokeWidth={2}
-            dot={{ r: 3, fill: "var(--gain)" }}
-            activeDot={{ r: 5 }}
+            stroke={indices.every(i=>Number(data[i].equity_r)===0)?theme.neutral:`url(#${gradientId})`}
+            strokeWidth={theme.line}
+            strokeOpacity={theme.outlineOpacity}
+            dot={indices.length===1?{r:theme.activeRadius,fill:Number(data[indices[0]].equity_r)===0?theme.neutral:data[indices[0]].equity_r<0?theme.equityLoss:theme.equityProfit,stroke:"none"}:false}
+            activeDot={{ r: theme.activeRadius, stroke: "var(--surface-card)", strokeWidth: 1 }}
+            isAnimationActive={false}
+            connectNulls={false}
           />
-        </LineChart>
-      </ResponsiveContainer>
+        </ComposedChart>
+      </ResponsiveContainer></div>
     );
   }
 
   return (
     <ChartCard
-      title={t("Equity Curve")}
-      description={t("Cumulative R over time")}
-      action={periodToggle}
+      title={t(normalized ? "Normalized R performance" : "Equity Curve")}
+      description={<EquitySubtitle totalR={summaryR?.totalR??null} maxDrawdownR={summaryR?.maxDrawdownR??null}/>}
+      action={series ? null : periodToggle}
     >
       {content}
     </ChartCard>

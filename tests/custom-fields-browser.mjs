@@ -10,16 +10,21 @@ try {
  const page=await browser.newPage({viewport:{width:1280,height:900}});page.setDefaultTimeout(10000);
  const errors=[];page.on("pageerror",error=>errors.push(error.message));
  await page.goto("http://127.0.0.1:4181/tests/trade-form.html?custom=1&edit=1");
- assert.equal(await page.getByRole("button",{name:/Add custom field to/}).count(),6);
+ await page.getByRole("button",{name:"Customize Execution",exact:true}).waitFor();
+ for(const title of ["Execution","Performance","Setup","Psychology","Notes"])assert.equal(await page.getByRole("button",{name:`Customize ${title}`,exact:true}).count(),1);
+ assert.equal(await page.getByRole("button",{name:"Customize Trade Notes",exact:true}).count(),0);
  async function add(section,label,type,options="") {
-  await page.getByRole("button",{name:`Add custom field to ${section}`,exact:true}).click();
+  await page.getByRole("button",{name:"Add custom field",exact:true}).click();
+  await page.getByRole("combobox",{name:"Section",exact:true}).click();
+  await page.getByRole("option",{name:section.toUpperCase(),exact:true}).click();
   await page.getByLabel("Field name",{exact:true}).fill(label);
   await page.getByRole("combobox",{name:"Field type",exact:true}).click();
   await page.getByRole("option",{name:type,exact:true}).click();
   if(options)await page.getByLabel("Options",{exact:true}).fill(options);
   await page.getByRole("button",{name:"Add field",exact:true}).click();
-  await page.getByRole("heading",{name:`Add field to ${section}`,exact:true}).waitFor({state:"hidden"});
+  await page.getByRole("heading",{name:`Add field to ${section.toUpperCase()}`,exact:true}).waitFor({state:"hidden"});
   assert.equal(await page.evaluate(()=>window.__tradeSaves),0,"Adding a field must not submit its parent trade form");
+
  }
  await add("Setup","Market condition","Dropdown","Trending\nRanging");
  await page.getByRole("combobox",{name:"Market condition",exact:true}).click();
@@ -29,7 +34,7 @@ try {
  await page.getByRole("combobox",{name:"Followed plan",exact:true}).click();await page.getByRole("option",{name:"No",exact:true}).click();
  await add("Notes","Review tag","Text");await page.getByRole("textbox",{name:"Review tag",exact:true}).fill("Patient");
  await add("Performance","Risk plan","Text");await page.getByRole("textbox",{name:"Risk plan",exact:true}).fill("Fixed risk");
- await add("Trade notes","Reviewer","Text");await page.getByRole("textbox",{name:"Reviewer",exact:true}).fill("Self");
+ await add("Notes","Reviewer","Text");await page.getByRole("textbox",{name:"Reviewer",exact:true}).fill("Self");
  await page.getByRole("button",{name:"Save Trade",exact:true}).click();await page.getByRole("dialog").waitFor({state:"hidden"});
  const saved=await page.evaluate(()=>window.__tradePayload.custom_fields);
  assert.deepEqual(saved,{"1":"Trending","2":0,"3":false,"4":"Patient","5":"Fixed risk","6":"Self"});
@@ -41,9 +46,11 @@ try {
  assert.equal(await page.getByRole("textbox",{name:"Review tag",exact:true}).inputValue(),"");
  assert.match(await page.getByRole("combobox",{name:"Market condition",exact:true}).innerText(),/Select an option/);
  await page.setViewportSize({width:320,height:844});
- await page.getByRole("button",{name:"Add custom field to Setup",exact:true}).click();
+ await page.getByRole("button",{name:"Add custom field",exact:true}).click();
+ await page.getByRole("combobox",{name:"Section",exact:true}).click();
+ await page.getByRole("option",{name:"SETUP",exact:true}).click();
  await mkdir("artifacts/trade-form",{recursive:true});await page.screenshot({path:"artifacts/trade-form/custom-field-320.png",fullPage:true});
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  assert.deepEqual(errors,[]);
- console.log("Custom field checks passed: all six sections, typed values, persistence/reopen, reusable definitions, independent drafts, no parent-form submission, and 320px layout.");
+ console.log("Custom field checks passed: all five current sections and six typed values, persistence/reopen, reusable definitions, independent drafts, no parent-form submission, and 320px layout.");
 }finally{await browser?.close();await server.close();}

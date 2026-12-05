@@ -60,7 +60,7 @@ window.__uploadAttempts=[];window.__uploadedFileSizes=[];
 window.__uploadedImages = [];
 window.__definitionWrites = 0;
 api.defaults.adapter = async (config) => {
-  const reply = (data) => ({ data, status: 200, statusText: "OK", headers: {}, config });
+  const reply = (data) => ({ data, status: 200, statusText: "OK", headers: {"content-type":"application/json"}, config });
   if(config.url.includes('/drafts/')) {
     if(!new URLSearchParams(location.search).has('cloud')){const error=new Error('Cloud offline in this fixture');error.response={status:503};throw error;}
     const response=await fetch('/__cloud'+config.url,{method:config.method.toUpperCase(),body:config.method==='get'?undefined:config.data,headers:config.data instanceof FormData?undefined:{'Content-Type':'application/json'}});

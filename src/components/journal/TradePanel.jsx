@@ -182,18 +182,18 @@ function F({ label, error, children, span2 = false, action, id }) {
   );
 }
 
-// Number input prefixed with a dollar sign
-function DollarInput({ className = "", ...props }) {
+// Number input prefixed with the originating journal currency
+function DollarInput({ className = "", currency = "$", ...props }) {
   useLanguage();
   return (
     <div className="relative">
       <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-500">
-        $
+        {currency}
       </span>
       <Input
         type="number"
         step="0.01"
-        className={`h-9 border-zinc-800 bg-zinc-900/60 pl-6 text-sm focus-visible:ring-zinc-400/40 ${className}`}
+        className={`h-9 border-zinc-800 bg-zinc-900/60 ${currency === "$" ? "pl-6" : "pl-12"} text-sm focus-visible:ring-zinc-400/40 ${className}`}
         {...props}
       />
     </div>
@@ -211,6 +211,7 @@ export default function TradePanel({
   onDelete,
   catalog,
   journalId,
+  journal: originJournal,
   defaultUnit = "R",
 }) {
   useLanguage();
@@ -290,7 +291,9 @@ export default function TradePanel({
   const auth = useAuth();
   const timezone = auth?.user?.timezone || getUserTimezone();
   const journalContext = useJournal();
-  const journal = journalContext?.activeJournal ?? journalContext?.activeWorkspace;
+  const journal = originJournal ?? journalContext?.activeJournal ?? journalContext?.activeWorkspace;
+  const currencyCode = journal?.currency || "USD";
+  const currencyLabel = currencyCode === "USD" ? "$" : currencyCode;
   const capital = Number(
     trade && Object.hasOwn(trade, "capital_basis")
       ? trade.capital_basis
@@ -440,7 +443,7 @@ export default function TradePanel({
     snapshot:{timezone,values:allValues,sections:notesSections,generalDocument,pnlUnit,riskUnit,removedImageIds,draftInstance:isEdit?String(trade?.id):newDraftInstance},
     getSavedTradeId:()=>savedDraftId.current,
     getHasChanges:()=>tradeChanges.current,
-    onRestore:stored=>{if(!stored||(!isEdit&&stored.draftInstance!==newDraftInstance)){notesDirty.current=false;setDraftContentChanged(false);reset(tradeToDefaults(trade,timezone));setNotesSections(buildSections(trade?.screenshots,trade?.notes_document));setGeneralDocument(trade?.notes_document?.general??documentFromText(trade?.notes));setRemovedImageIds([]);savedDraftId.current=null;return;}notesDirty.current=true;setDraftContentChanged(true);const values={...stored.values};if(stored.timezone&&stored.timezone!==timezone)for(const field of ['entry_datetime','exit_datetime']){const instant=fromInputDt(values[field],stored.timezone);if(instant)values[field]=toInputDt(instant,timezone);}reset(values);setNotesSections(restoreDraftImages(stored.sections));setGeneralDocument(stored.generalDocument);setPnlUnit(stored.pnlUnit);setRiskUnit(stored.riskUnit);setRemovedImageIds(stored.removedImageIds??[]);savedDraftId.current=stored.savedTradeId??null;},
+    onRestore:stored=>{if(!stored||(!isEdit&&stored.draftInstance!==newDraftInstance&&!stored.cloudRevision)){notesDirty.current=false;setDraftContentChanged(false);reset(tradeToDefaults(trade,timezone));setNotesSections(buildSections(trade?.screenshots,trade?.notes_document));setGeneralDocument(trade?.notes_document?.general??documentFromText(trade?.notes));setRemovedImageIds([]);savedDraftId.current=null;return;}notesDirty.current=true;setDraftContentChanged(true);const values={...stored.values};if(stored.timezone&&stored.timezone!==timezone)for(const field of ['entry_datetime','exit_datetime']){const instant=fromInputDt(values[field],stored.timezone);if(instant)values[field]=toInputDt(instant,timezone);}reset(values);setNotesSections(restoreDraftImages(stored.sections));setGeneralDocument(stored.generalDocument);setPnlUnit(stored.pnlUnit);setRiskUnit(stored.riskUnit);setRemovedImageIds(stored.removedImageIds??[]);savedDraftId.current=stored.savedTradeId??null;},
   });
   useLayoutEffect(()=>{draftFlush.current=draft.flush;});
 
@@ -726,7 +729,7 @@ export default function TradePanel({
                 />
               </div>
               {capital > 0 && (
-                <p className="mb-4 text-[11px] text-zinc-500">{t("Conversions use") + " "}{isEdit ? "this trade’s saved" : "the journal’s current"}{" " + t("capital basis: $")}{capital.toLocaleString(getLanguage(), { maximumFractionDigits: 2 })}.
+                <p className="mb-4 text-[11px] text-zinc-500">{t("Conversions use") + " "}{isEdit ? "this trade’s saved" : "the journal’s current"}{" " + t("capital basis:") + " " + currencyLabel + " "}{capital.toLocaleString(getLanguage(), { maximumFractionDigits: 2 })}.
                 </p>
               )}
               <div className="space-y-7">
@@ -838,12 +841,12 @@ export default function TradePanel({
                             { value: "PCT", label: "%" },
                             {
                               value: "USD",
-                              label: "$",
+                              label: currencyLabel,
                               disabled: !(capital > 0),
                               title:
                                 capital > 0
-                                  ? "$"
-                                  : "Set journal starting capital to enter risk in dollars",
+                                  ? currencyLabel
+                                  : "Set journal starting capital to enter monetary risk",
                             },
                           ]}
                           value={capital > 0 ? riskUnit : "PCT"}
@@ -855,7 +858,7 @@ export default function TradePanel({
                         name="risk_percent"
                         control={control}
                         render={({ field }) => (
-                          <TradeRiskInput {...field} capital={capital} unit={riskUnit} />
+                          <TradeRiskInput {...field} currencyLabel={currencyLabel} capital={capital} unit={riskUnit} />
                         )}
                       />
                     </F>
@@ -888,6 +891,7 @@ export default function TradePanel({
                           label={t("PnL unit")}
                           options={UNIT_OPTIONS.map((option) => ({
                             ...option,
+                            label: option.value === "USD" ? currencyLabel : option.label,
                             disabled:
                               !canConvertPnl &&
                               (unresolvedProfit !== null
@@ -895,7 +899,7 @@ export default function TradePanel({
                                 : option.value !== "R"),
                             title: !canConvertPnl
                               ? "Set positive risk and a capital basis for conversion"
-                              : option.label,
+                              : option.value === "USD" ? currencyLabel : option.label,
                           }))}
                           value={
                             canConvertPnl
@@ -913,6 +917,7 @@ export default function TradePanel({
                         control={control}
                         render={({ field }) => (
                           <TradePnlInput
+                            currencyCode={currencyCode}
                             {...field}
                             value={
                               (field.value == null || field.value === "") &&
@@ -968,11 +973,11 @@ export default function TradePanel({
                     </F>
 
                     {entryFields.visible("commission") && (<F label={entryFields.label("commission", t("Commission"))} action={<EntryFieldActions active={customizingSection === "performance"} id="commission" label={t("Commission")} settings={entryFields} />} error={errors.commission?.message}>
-                      <DollarInput placeholder="0.00" {...register("commission")} />
+                      <DollarInput currency={currencyLabel} placeholder="0.00" {...register("commission")} />
                     </F>)}
 
                     {entryFields.visible("swap") && (<F label={entryFields.label("swap", t("Swap"))} action={<EntryFieldActions active={customizingSection === "performance"} id="swap" label={t("Swap")} settings={entryFields} />} error={errors.swap?.message}>
-                      <DollarInput placeholder="0.00" {...register("swap")} />
+                      <DollarInput currency={currencyLabel} placeholder="0.00" {...register("swap")} />
                     </F>)}
                   </div>
                   <TradeCustomFields
