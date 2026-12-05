@@ -5,7 +5,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {journal,rows,performance} from './chart-reference-fixtures.mjs';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE?pathToFileURL(process.env.PLAYWRIGHT_MODULE).href:'playwright');
-const root='artifacts/equity-detail',port=4251;
+const root='artifacts/equity-soft',port=4251;
 const server=await createServer({cacheDir:'/tmp/nexora-equity-detail',define:{'import.meta.env.VITE_USE_MOCK':JSON.stringify('false')},server:{host:'127.0.0.1',port,strictPort:true}});await server.listen();
 const browser=await chromium.launch({headless:true}),records=[],errors=[];
 try{
@@ -24,7 +24,7 @@ try{
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    const curve=scope==='1'?page.locator('section').filter({has:page.getByRole('heading',{name:title,exact:true})}):page.locator('[data-slot="card"]').filter({has:page.getByText(title,{exact:true})});
    const paint=await curve.locator(scope==='1'?'[data-equity-line]':'.recharts-line-curve').first().evaluate(node=>({width:getComputedStyle(node).strokeWidth,opacity:getComputedStyle(node).strokeOpacity}));
-   assert.equal(paint.width,'1.5px');assert.equal(paint.opacity,'1');
+   assert.equal(paint.width,'1.5px');assert.equal(paint.opacity,'0.48');
    if(scope==='all')assert.equal(await curve.locator('.recharts-area-area').evaluate(node=>getComputedStyle(node).fillOpacity),'1');
    const line=await curve.locator(scope==='1'?'[data-equity-line]':'.recharts-line-curve').first().getAttribute('d');
    assert.match(line,scope==='1'?/L/:/C/,'Density uses linear above 60 points, rounded otherwise');
@@ -33,7 +33,7 @@ try{
     const gradient=curve.locator('linearGradient[id$="-gain"]');
     assert.equal(await gradient.getAttribute('gradientUnits'),'userSpaceOnUse');
     const color=await gradient.locator('stop').first().evaluate(node=>getComputedStyle(node).stopColor);
-    assert.equal(color,theme==='dark'?'rgb(45, 106, 69)':'rgb(145, 184, 157)');
+    assert.equal(color,theme==='dark'?'rgb(40, 86, 58)':'rgb(176, 200, 181)');
     assert.equal(await curve.locator('svg > g > line[stroke-dasharray]').count(),route==='dashboard'?0:3); // drawdown retains its own diagnostic grid
     if(width===1440){
      const container=page.locator(route==='dashboard'?'.nx-overview-grid':'.analytics-featured-insights');

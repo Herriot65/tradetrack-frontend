@@ -1,8 +1,7 @@
-// The supplied reference uses C(midX, y0, midX, y1, x1, y1).
-// Each connector passes through both observations with horizontal end tangents.
-// Its x and y derivatives do not reverse sign, so it cannot overshoot either endpoint.
+// Preserve every observed value. Sparse paths flow through points with monotone
+// tangents; dense paths retain the requested linear segments above 60 points.
 export function equityInterpolation(pointCount) {
-  return pointCount>60?'linear':'bumpX';
+  return pointCount>60?'linear':'monotoneX';
 }
 
 export function equityTickIndices(pointCount, limit) {
@@ -10,6 +9,29 @@ export function equityTickIndices(pointCount, limit) {
   if(!count)return [];
   if(count===1)return [0];
   return [...new Set(Array.from({length:count},(_,i)=>Math.round(i*(pointCount-1)/(count-1))))];
+}
+
+// Steffen monotone tangents: smooth through observations without flattening every
+// intermediate point or introducing extrema. Equivalent to Recharts monotoneX.
+function monotoneLine(points) {
+  const slope=(a,b)=>(b.y-a.y)/(b.x-a.x);
+  const tangents=points.map((point,i)=>{
+    if(i===0||i===points.length-1)return 0;
+    const previous=points[i-1],next=points[i+1];
+    const h0=point.x-previous.x,h1=next.x-point.x;
+    const a=slope(previous,point),b=slope(point,next),p=(a*h1+b*h0)/(h0+h1);
+    return (Math.sign(a)+Math.sign(b))*Math.min(Math.abs(a),Math.abs(b),.5*Math.abs(p))||0;
+  });
+  if(points.length===2){
+    tangents[0]=tangents[1]=slope(points[0],points[1]);
+  }else if(points.length>2){
+    tangents[0]=(3*slope(points[0],points[1])-tangents[1])/2;
+    tangents[points.length-1]=(3*slope(points.at(-2),points.at(-1))-tangents.at(-2))/2;
+  }
+  return points.slice(1).reduce((path,point,i)=>{
+    const previous=points[i],dx=(point.x-previous.x)/3;
+    return `${path}C${previous.x+dx} ${previous.y+dx*tangents[i]} ${point.x-dx} ${point.y-dx*tangents[i+1]} ${point.x} ${point.y}`;
+  },`M${points[0].x} ${points[0].y}`);
 }
 
 export function equityPaths(points, baseline, interpolation=equityInterpolation(points.filter(point=>point&&Number.isFinite(point.x)&&Number.isFinite(point.y)).length)) {
@@ -22,7 +44,7 @@ export function equityPaths(points, baseline, interpolation=equityInterpolation(
   if(segment.length)segments.push(segment);
   const paths=segments.map(segment=>{
     const first=segment[0],last=segment.at(-1);
-    const line=segment.slice(1).reduce((path,point,index)=>{
+    const line=interpolation==='monotoneX'?monotoneLine(segment):segment.slice(1).reduce((path,point,index)=>{
       const previous=segment[index],mid=(previous.x+point.x)/2;
       return interpolation==='linear'?`${path}L${point.x} ${point.y}`:`${path}C${mid} ${previous.y} ${mid} ${point.y} ${point.x} ${point.y}`;
     },`M${first.x} ${first.y}`);

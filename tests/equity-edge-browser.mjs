@@ -37,7 +37,7 @@ try{
     points=[await dot.evaluate(node=>({x:Number(node.getAttribute('cx')),y:Number(node.getAttribute('cy'))}))];
    }else{
     const line=page.locator(scope==='all'?'.recharts-line-curve':'[data-equity-line]').first();await line.waitFor({state:'attached'});await page.clock.runFor(100);
-    assert.equal(await line.evaluate(node=>getComputedStyle(node).strokeWidth),'1.5px');assert.equal(await line.evaluate(node=>getComputedStyle(node).strokeOpacity),'1');
+    assert.equal(await line.evaluate(node=>getComputedStyle(node).strokeWidth),'1.5px');assert.equal(await line.evaluate(node=>getComputedStyle(node).strokeOpacity),'0.48');
     const d=await line.getAttribute('d');points=parsePoints(d);
     assert.equal((d.match(count>60?/L/g:/C/g)||[]).length,count-1);
    }

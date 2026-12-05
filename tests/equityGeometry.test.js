@@ -49,7 +49,7 @@ test('density switches only above 60 plotted observations, without dropping endp
  for(const size of [1,2,59,60,61,96]){
   const data=Array.from({length:size},(_,i)=>({x:i,y:i%3-1}));
   const path=equityPaths(data,10).line;
-  assert.equal(equityInterpolation(size),size>60?'linear':'bumpX');
+  assert.equal(equityInterpolation(size),size>60?'linear':'monotoneX');
   assert.equal((path.match(size>60?/L/g:/C/g)||[]).length,size-1);
  }
 });
@@ -62,4 +62,27 @@ test('date tick indices are unique observed positions, including empty and singl
   assert.equal(indices[0],0);assert.equal(indices.at(-1),n-1);assert.equal(new Set(indices).size,indices.length);
   assert.ok(indices.every(i=>Number.isInteger(i)&&i>=0&&i<n));
  }
+});
+
+
+test('monotone connectors match Recharts and keep each segment bounded without repeated flat tangents',async()=>{
+ const {equityPaths}=await import('../src/components/charts/equityGeometry.js');
+ for(const values of [[0,1,2,3],[3,2,1,0],[0,4,3,-2,-2,1],[0,0,0,0],[-4,-1,2,5]]){
+  const points=values.map((y,i)=>({x:i*13.5,y}));
+  const path=equityPaths(points,0).line;
+  const ours=numbers(path),reference=numbers(getPath({type:'monotoneX',points}));
+  assert.equal(ours.length,reference.length);ours.forEach((value,i)=>assert.ok(Math.abs(value-reference[i])<=.001));
+  for(const [i,match]of [...path.matchAll(/C([^C]*)/g)].entries()){
+   const coordinates=numbers(match[1]);
+   for(let step=0;step<=100;step++){
+    const y=cubic(points[i].y,coordinates[1],coordinates[3],coordinates[5],step/100);
+    assert.ok(y>=Math.min(values[i],values[i+1])-1e-9&&y<=Math.max(values[i],values[i+1])+1e-9);
+   }
+  }
+ }
+ const gaps=equityPaths([{x:0,y:0},{x:1,y:1},null,{x:3,y:-1},{x:4,y:0}],0);
+ assert.equal((gaps.line.match(/M/g)||[]).length,2);assert.equal((gaps.area.match(/Z/g)||[]).length,2);
+ assert.equal(equityPaths([null],0).line,'');assert.equal(equityPaths([{x:0,y:0}],0).line,'M0 0');
+ const straight=equityPaths([{x:0,y:0},{x:1,y:1},{x:2,y:2}],0).line;
+ assert.match(straight,/C0.3333333333333333 0.3333333333333333/,'Constant slope stays straight rather than easing flat at every observation');
 });
