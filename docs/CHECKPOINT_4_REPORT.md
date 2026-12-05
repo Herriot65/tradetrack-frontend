@@ -1,89 +1,151 @@
-# Phase A — Checkpoint 4: Professional data visualization
+# Phase A — Checkpoint 4 consolidated delivery report
 
-**Superseded visual treatment:** the monthly bar feature was a misinterpretation and has been removed. [Current equity-only correction and screenshots](CHECKPOINT_4_EQUITY_CORRECTION.md). The records below are historical, not instructions to reintroduce it.
-**Current status:** revised following product visual feedback. See [the reference-alignment revision](CHECKPOINT_4_VISUAL_REVISION.md) for current charts and screenshots. Visual acceptance remains open; the initial delivery record below is retained as history.
+Date: 5 December 2026. **Implementation and recorded technical validation are complete for the current visualization scope; ready to begin Checkpoint 5 regression and stabilization.** Product visual acceptance remains open. Phase A as a whole is not complete. This consolidation adds documentation, not another implementation or test run.
 
-Date: 2026-12-04. Implemented and visually reviewed; ready for Checkpoint 5 stabilization. Phase A as a whole is not complete. Both repositories remain on `feat/phase-a-foundation`, targeting main through existing draft [frontend PR #6](https://github.com/Herriot65/tradetrack-frontend/pull/6) and [backend PR #3](https://github.com/Herriot65/tradetrack-backend/pull/3). No merge or deployment.
+This is the authoritative Checkpoint 4 handoff. It supersedes earlier rendering descriptions. [Detailed equity implementation](CHECKPOINT_4_ROUNDED_EQUITY.md) is an appendix; [the initial delivery report](CHECKPOINT_4_INITIAL_REPORT.md) and earlier galleries are retained as historical evidence. Shared product decisions and financial definitions remain authoritative in the backend repository.
 
-## Outcome and review evidence
+## 1. Repository and delivery state
 
-The chart system is visibly lighter: thin signed trajectories, fading areas, a compact drawdown strip, narrow trade/distribution columns, slimmer outcome rings and restrained heatmaps. Existing page organization and Nexora tokens remain. The supplied ProTradingData and Nexora screenshots were available and inspected in this checkpoint; the reference informed visual restraint rather than product layout.
+Both repositories use the existing `feat/phase-a-foundation` branch, targeting `main` through existing draft [frontend PR #6](https://github.com/Herriot65/tradetrack-frontend/pull/6) and [backend PR #3](https://github.com/Herriot65/tradetrack-backend/pull/3). No duplicate branch/PR, merge, production deployment or destructive production migration was created.
 
-**[Before/after gallery and downloadable evidence](review/checkpoint-4/README.md)** contains 52 committed screenshots, numeric comparison, full capture index, bundle measurements, query counts and test results. A reviewer can inspect these directly in GitHub without a running workspace. Representative individual/global Dashboard/Analytics pages, equity/drawdown close-ups, monthly heatmaps, distributions and setup breakdowns cover desktop/mobile and both themes. The complete generated matrix is in workspace `artifacts/checkpoint-4`; reproducible scripts are committed.
+Latest implementation/evidence references before this report consolidation:
 
-Before captures use an unchanged detached `a5d5677` checkout. After source is `95bc1d7`. Each comparison uses the identical deterministic 126-trade mixed dataset spanning November 2025–November 2026, journal configuration, scope, filters and viewport. The review clock is fixed at December 4, 2026. Individual Analytics uses All time to expose both years. These API fixtures isolate visualization; they are **not** the evidence for server aggregation correctness. Real financial acceptance also ran against Django/PostgreSQL without response mocks.
-
-## Audit and implemented changes
-
-The active routes render `OverviewTab`, `AnalyticsTab`, `BreakdownTab` and `GlobalJournalView`. Inactive legacy Hub/Dashboard chart modules were inspected through their consumer graph and were not rewritten merely for consistency. Existing global monthly/yearly/asset/day/hour breakdowns remain tables. Individual monthly performance is the existing multi-year heatmap; no unsupported bar series was invented.
-
-| Area | Before | Implemented |
+| Repository | Commit | Purpose |
 |---|---|---|
-| Individual cumulative curve | 320px detailed plot, uniform positive area | 164px narrow / 224px detailed wide plot; linear signed 1.35px stroke; 11%-to-transparent gradients; separate positive/negative regions |
-| Drawdown | 60px plot with 15% solid fill | 40px narrow / 48px wide; 1.1px stroke; 6.5%-to-transparent fill; aligned dates and clear zero baseline |
-| Mobile equity/drawdown card | 603px in comparable 390px capture | 393px, about 35% shorter; four date labels and touch/keyboard readout |
-| Global cumulative R | 2px line with permanent dots | 1.35px signed linear line, no permanent dots, 2.5px inspection marker, 180px mobile / 224px wide plot |
-| Trade sequence / distribution | Columns occupied 70% of slots | Half-slot columns capped at 20px, restrained paint and small radii; precise values preserved |
-| Asset/setup/outcome comparisons | Heavier tracks and strips | 4px asset bars, slim setup mean bars and 8px outcome strips |
-| Outcome donuts | 11px individual stroke / 16px global ring | 6px individual / 7px global; light-theme central text fixed; global animation disabled for stable inspection |
-| Monthly and timing heatmaps | Potentially opaque saturated cells | Existing intensity scale painted with 8–28% tints; missing cells and zero remain neutral |
-| KPI cards | Large spacing and text only | More compact hierarchy; win-rate strips use actual classified outcome counts |
+| Frontend | `c8ec2ae` | Soft monotone flow, muted equity palette/outline and regression checks |
+| Frontend | `aaba602` | Latest visual evidence and validation results |
+| Frontend | `7e56e12` | 1.5px outline, adaptive density, R subtitle and actual-point date alignment |
+| Frontend | `0d07122` | Corresponding edge-case screenshots/results |
+| Backend | `9d60c92` | Current shared visualization guidance; documentation only |
 
-A global stylesheet rule was forcing **every Recharts line green at 2px**, overriding component props. It was removed, along with a generic SVG line-color override, so signed colors, thin strokes and zero baselines actually render. The negative scenario was inspected after this correction; tests now check computed line width and gradient use. This is more than a color/opacity change.
+The subsequent documentation-only report commit is visible in PR history. Source and evidence above remain identifiable independently of that commit.
 
-Shared paint constants, reusable signed gradients/clips, tooltip surface, outcome strip and responsive global plot sizing live in `src/components/charts/`. Existing AnalyticsCard/EmptyChart/loading/unavailable components and existing date/number/unit formatters remain authoritative. Static touch instructions are translated into French. No library or dependency changes.
+## 2. Implemented behavior
 
-## Financial contracts and compatibility
+### Equity and cumulative performance
 
-**No backend calculation, API, model, endpoint or migration changed in this checkpoint.** [GLOBAL_API.md](https://github.com/Herriot65/tradetrack-backend/blob/feat/phase-a-foundation/docs/GLOBAL_API.md) remains authoritative. The earlier additive archive migration 0018 remains part of the cumulative PR; Checkpoint 4 adds none.
+- A 1.5 CSS pixel line sits above the filled equity area, now at 48% opacity with muted equity-specific green/loss colors. Dark green fades from `#28563a` to `#121b16`; light mode uses a pale desaturated green. Other product profit/loss tokens retain their identity.
+- Up to 60 finite plotted observations use shape-preserving monotone X. It flows through each observation without forcing horizontal tangents at every point, reducing the repeated artificial ripples of the prior midpoint-cubic connector. Segment bounds and endpoints are preserved; no overshoot/new extrema are introduced.
+- Above 60 observations both renderers retain the requested linear segments. The existing individual pre-trade zero baseline counts as a plotted observation. True trade-to-trade fluctuations remain visible; no moving average, blur, resampling or removal of observations hides them.
+- Individual SVG and global Recharts use equivalent sparse geometry. The user-space gradient stays anchored to the plot frame, closes at zero and uses loss colors below zero. Null gaps remain gaps.
+- Subtitles show **Total R** and **Max drawdown in R**, including when the individual chart is displayed in money or percentages. Individual R values reuse the existing R analytics reducer. Global values use exact backend trade-level scalars, never drawdown reconstructed from period buckets.
+- Date labels are selected from unique actual observation indices and positioned at those exact x coordinates. Existing observation-index spacing is retained, rather than introducing a continuous calendar scale. The individual baseline is labelled Start / Départ.
+- A single individual trade retains its existing zero baseline plus trade. A single global observation has one marker and one date, without an invented second record. Empty data uses the existing empty/unavailable state; genuine zero remains valid.
+- Tooltips show recorded values; touch and keyboard inspection remain available. There are no permanent markers on multi-point series.
 
-Existing individual-journal analytics reducers, trade chronology, equity/drawdown values, R/money/percentage conversions and configuration persistence are unchanged. Missing point readouts now use the existing unavailable formatter rather than substituting zero. Global currency totals remain separate; global percentages and financial account equity/drawdown remain unavailable. Normalized R is labelled explicitly. Truncation warnings stay visible.
+### Drawdown and existing chart system
 
-Exact global maximum normalized drawdown remains the server’s trade-level scalar. The bucketed cumulative series is not used to draw an allegedly exact drawdown curve. No new global drawdown plot or unsupported setup equivalence was added. Scope/type/date/sample filters and origin-aware writes continue to use Checkpoint 3 contracts.
+Drawdown stays linear, with a 1.1px stroke, 6.5%-to-transparent fill and 40px narrow / 48px wide plotting height. It remains visually secondary, with an aligned timeline and clear zero baseline. It is not recalculated from the displayed equity connector.
 
-## Validation executed
+Existing trade-sequence and distribution bars use narrower columns, restrained paint and small radii. Asset/setup bars and outcome strips are slimmer; individual/global outcome rings are 6px/7px. Heatmaps preserve their existing intensity scale with subdued tints, keeping missing/zero neutral. KPI cards use more compact hierarchy and outcome indicators based on real classified counts. No decorative or fabricated trends were added.
 
-| Check | Result |
+Shared chart constants, signed gradients, tooltip surfaces, date/value formatting, loading/empty/unavailable states and responsive containers reuse the existing design system. Recharts is retained. Conflicting global CSS that forced Recharts lines green at 2px was removed. No new charting dependency was introduced.
+
+### Layout and preserved workflows
+
+Dashboard retains Trade status beside equity. Individual Analytics retains Win/loss and Profit/loss beside equity/drawdown. Global performance remains full width with its existing detail tables. **The mistakenly introduced monthly bar chart is removed and must not be reintroduced.** Existing monthly tables, multi-year heatmap and supported analytical breakdowns remain.
+
+Prior navigation, global scope, journal management/archive/restore, personal/journal settings separation, configuration persistence/reconciliation, legacy routes, language/theme controls and explicit trade/import destination selection remain intact. Checkpoint 4 does not redesign those workflows or introduce multi-journal Coach behavior.
+
+## 3. Financial integrity, APIs and database
+
+**Checkpoint 4 introduces no backend runtime, calculation, endpoint, API contract, model or migration change.** The cumulative PR still contains the earlier archive migration 0018; it is not a new chart migration. No stored journal IDs, recovery metadata, trades or financial configuration were intentionally modified by chart work.
+
+[Backend GLOBAL_API.md](https://github.com/Herriot65/tradetrack-backend/blob/feat/phase-a-foundation/docs/GLOBAL_API.md) remains authoritative:
+
+| Contract | Preserved behavior |
 |---|---|
-| `npm test` | Pass: configured 9 files containing 41 declared checks; runner reports 9 passing file units |
-| `npm run lint` | Pass |
-| `npm run build` | Pass; previous >500KB chunk warning eliminated |
-| Fixed chart matrix | Pass: 32 views per before/after phase = 4 functional scope/page combinations × 4 widths × 2 themes; no page overflow or runtime errors |
-| Supplementary setup/distribution | Pass: 8 captures for each subview per phase across all widths/themes |
-| Numeric comparison | Pass: every KPI, trade-status list and table value matches in all 32 paired views; axes intentionally have fewer mobile labels |
-| Edge-state browser suite | Pass: positive, negative, mixed, missing, empty and truncated; both themes; null versus zero; separate currency labels; unavailable global %; actual touch tooltip; computed 1.35px signed line; no permanent dots |
-| SVG inspection | Pass: actual emulated touch tap and arrow-key selection in both themes |
-| Existing analytics-controls suite | Pass: date ranges/limits, calendar exact values, USD/mobile containment and breakdown dropdowns at 320–1440px |
-| Phase A navigation suite | Pass: scope/history/refresh/legacy URLs, management/archive/restore, settings separation, header language/theme and mobile drawer |
-| Real built frontend → Django → isolated PostgreSQL | Pass, without API response mocks; final production build rerun |
-| Targeted PostgreSQL global tests | 9 pass; weighted outcomes, per-journal status, currency/missing/type/source/archive/ownership, bounds and exact-vs-bucket drawdown cases retained |
-| Full isolated PostgreSQL suite | 253 pass, same 21 legacy Coach failures; no new failing backend names |
-| Legacy theme browser suite | Pre-sign-in preference/reload passes, then login-fixture timeout; reproduced on unchanged `a5d5677` at the same line; not a new chart regression |
+| Missing values | Distinct from zero; unavailable values are not fabricated |
+| Outcomes and R metrics | Existing originating-journal classification, manual overrides and eligibility reducers |
+| Monetary performance | Currencies remain separate; no invented conversion |
+| Global percentage returns | Remain unavailable |
+| Individual money/percentage/R | Existing calculation semantics preserved |
+| Global cumulative curve | Explicitly labelled normalized R, not actual account equity |
+| Global drawdown | Exact trade-level normalized R scalar; no supposedly exact curve inferred from buckets |
+| Scope and filtering | Journal/type/date/timezone/sample filters remain functional; default synthetic/archive exclusions preserved |
+| Series limits | Existing truncation indicators remain visible |
+| Breakdowns | Unsupported setup/asset equivalence or financial aggregates are not invented |
 
-Real integration verifies the manually established 53% combined win rate and 6R result, separate USD/EUR amounts, trading/backtesting/sample/date selection, browser history/refresh, journal-origin create/edit/delete with custom fields, real MT5 import, UTC+14 labels, English/French refresh, second-user isolation and mobile overflow. Its authenticated synthetic writes/result are published in the gallery’s results directory. It never uses production data.
+Existing journal-scoped writes remain origin-aware; no global write API was added. Frontend chart interpolation never supplies financial metric inputs.
 
-Fresh query captures: **6 queries for both 1-row and 30-row trade pages, 6 for Dashboard summary, 11 for Analytics**. These confirm bounded reads and no N+1 growth; they are not a production load benchmark.
+## 4. Validation and evidence
 
-The original standalone analytics fixture omitted JSON Content-Type and failed the existing response validator. Its header was corrected; no application validator or test assertion was weakened. A prior source-style test rejected inline gradients; moving definitions into the shared chart module resolved that failure while preserving its assertion. Parallel dev servers initially shared an invalidated Vite cache; review scripts now use isolated caches, and final runs pass.
+Latest executed checks below relate to `c8ec2ae` and its evidence commit. They are not newly rerun by this documentation consolidation.
 
-## Bundle observations
+| Latest check | Result and published evidence |
+|---|---|
+| Frontend unit suite | Pass: 10 configured test files, including 8 geometry checks. [Log](review/equity-soft/results/unit.txt) |
+| Lint | Pass. [Log](review/equity-soft/results/lint.txt) |
+| Production build | Pass. [Log](review/equity-soft/results/build.txt) |
+| Routed chart matrix | Pass: individual/global Dashboard/Analytics × dark/light × 320/390/768/1440px = 32 views. [Log](review/equity-soft/results/browser.txt) |
+| Numerical comparison | Identical KPI/status/table values in all 32 views versus the preceding equity delivery. [Result](review/equity-soft/results/value-comparison.json) |
+| Edge cases | Pass: 28 negative/empty/single/zero/density combinations plus width sweeps. Checks line weight/opacity, 60/61 switch, actual endpoints/date alignment, R subtitle under monetary display, single marker and overflow. [Log](review/equity-soft/results/edges.txt), [cases](review/equity-soft/results/edge-cases.json) |
+| Missing/mixed/truncated/touch | Pass, including currency separation and unavailable global percentages. [Log](review/equity-soft/results/scenarios.txt) |
+| Real frontend → Django → PostgreSQL | Pass against disposable isolated PostgreSQL, without API response mocks or production data. [Log](review/equity-soft/results/real.txt) |
+| Rendered visual inspection | Performed in Chromium at the four widths, both themes; screenshots inspected, not merely generated |
 
-Minified JavaScript totals: **1,898,046 → 1,907,668 bytes** (+9,622, about 0.5%). Summed per-file gzip: **573,390 → 578,422 bytes** (+5,032, about 0.9%). Largest chunk: **623,638 → 414,018 bytes**, about 34% smaller. These are build artifacts, not browser transfer measurements.
+Geometry checks verify endpoint fidelity, Recharts equivalence, bounded monotonic interpolation, constant-slope continuity, missing gaps, real zero, density switching and tick uniqueness. Real integration verifies the manually established 53% weighted outcome / 6R example, separate currencies, type/sample/date scope, history/refresh, origin-aware create/edit/delete with custom fields, real MT5 import, timezone/locale, second-user isolation and mobile workflows.
 
-Lazy loading `GlobalJournalView` separates global Recharts code from individual journal routing. The former 624KB Journal chunk is split; global view is approximately 380KB, and the largest remaining chunk is the existing rich-notes editor at 414KB. No dependency/configuration overhaul, warning-limit increase or claimed reduction in total bundle bytes.
+Earlier in Checkpoint 4, existing analytics controls and navigation/settings/management/header/mobile browser suites passed. The full isolated PostgreSQL suite recorded **253 passes and 21 legacy Coach failures**, and nine targeted global tests passed. These are historical checkpoint results, **not full-suite reruns after the latest paint/connector follow-up**. No new failing backend names were identified in that earlier comparison. Assertions were not weakened to conceal debt.
 
-## Files and durable documentation
+Earlier measured query counts were 6 for both 1-row and 30-row trade pages, 6 for Dashboard summary and 11 for Analytics, demonstrating no observed N+1 growth in those fixtures. They are historical functional query measurements, not a fresh production load benchmark.
 
-Chart edits: `analytics/AnalyticsCard`, `BreakdownCard`, `DonutSection`, `EquitySection`, `KpiRow`, `MonthlyCard`, `SequenceCards`, `TimingCard`; `dashboard/ChartCard`, `EquityCurveChart`; `hub/WinLossDonut`; `journal/BreakdownTab`; `global/GlobalJournalView`; five shared `components/charts/` files. Integration edits: `pages/Journal.jsx` (lazy boundary), `index.css` (conflicting paint overrides), `i18n/fr.js` (touch instructions).
+## 5. Screenshot review
 
-Tests: `chart-review-browser.mjs`, `chart-review-fixtures.mjs`, `chart-scenarios-browser.mjs`, `chart-evidence-compare.mjs`, and the existing `fixture.jsx` header correction. Documentation: this report, both checklists/AGENTS references, authoritative backend chart guide, frontend guide pointer, backend report pointer and committed review gallery/results. [Complete coordinated file inventory](review/checkpoint-4/results/modified-files.txt).
+**[Current before/after gallery](review/equity-soft/README.md)** is the primary review evidence, accessible in GitHub without the Cloud preview. It links comparable prior/current screenshots using identical source records, scope and filters. Current equity fixtures contain 96 synthetic trades; initial broad chart-system comparisons used a separate fixed 126-trade fixture. Do not compare those different datasets as though they were the same baseline.
 
-Shared product decisions remain authoritative in the backend repository. This frontend report is the authoritative implementation/review record for Checkpoint 4 and is linked from backend docs; it does not duplicate or replace the financial contract.
+Representative current images:
 
-## Remaining limitations and Checkpoint 5
+| View | Evidence |
+|---|---|
+| Individual desktop, dark | [Equity](review/equity-soft/individual-dashboard-dark-1440-equity.png) |
+| Individual desktop, light | [Equity](review/equity-soft/individual-dashboard-light-1440-equity.png) |
+| Individual mobile, dark/light | [Dark](review/equity-soft/individual-dashboard-dark-390-equity.png), [light](review/equity-soft/individual-dashboard-light-390-equity.png) |
+| Smallest tested width | [320px](review/equity-soft/individual-dashboard-dark-320-equity.png) |
+| Global Analytics desktop | [Dark](review/equity-soft/global-analytics-dark-1440-equity.png), [light](review/equity-soft/global-analytics-light-1440-equity.png) |
+| Global Analytics mobile | [390px](review/equity-soft/global-analytics-dark-390-equity.png) |
+| Original neighboring panels | [Dashboard](review/equity-soft/dashboard-dark-1440-layout.png), [Analytics](review/equity-soft/analytics-dark-1440-layout.png) |
+| Edge cases | [Negative](review/equity-soft/negative-1-dark-390.png), [single trade](review/equity-soft/single-1-dark-390.png), [empty](review/equity-soft/empty-all-light-390.png) |
 
-Chart refinement is implemented and visually verified in Chromium at 320, 390, 768 and 1440px, light/dark. Physical iOS/Safari and a physical touch device were not tested. Monthly grids and wide detailed tables deliberately retain contained horizontal scrolling on narrow cards. Calendar cells retain their existing appropriate theme tints. Global breakdown tables remain tables, and global exact drawdown remains a scalar; unsupported financial metrics remain explicit.
+[Initial chart-system gallery](review/checkpoint-4/README.md) retains before/after drawdown, monthly heatmap, setup/distribution and supplementary mobile evidence. Later galleries supersede its equity styling. Neither tests nor agent visual inspection constitutes product-owner approval.
 
-The 21 legacy Coach failures still mock POST where the provider implementation streams; they remain dedicated stabilization work. The previously reproduced cloud-draft synchronization failure remains visible and was not claimed fixed or rerun here. The older theme suite also has stale authentication/navigation assumptions: its `/auth/me` stub authenticates before the expected login form, and later assertions expect the former Settings dialog. The same login timeout is reproduced on the unchanged baseline; the current chart matrix, navigation suite and real authentication workflow pass. Preserve assertions and repair fixture assumptions during Checkpoint 5.
+## 6. Bundle and architecture observations
 
-Ready for Checkpoint 5 regression/stabilization and supervisor review. No Notion integration, strategies, adaptive field types, templates, compliance automation, new financial calculations, production migration, merge or deployment was introduced. Notion remains the next major product phase after Phase A acceptance.
+A lazy boundary around GlobalJournalView removed the initial oversized Journal chunk without replacing Recharts or relocating the application. Initial measured largest JavaScript chunk decreased from **623,638 to 414,018 bytes**, approximately 34%. Initial total JS grew about 0.5%, summed gzip about 0.9%; this was a chunk-splitting improvement, not a total-byte reduction.
+
+The latest build still reports the largest chunk at **414.01KB**, with GlobalJournalView at **385.68KB**. Earlier exact total/gzip measurements are historical, not recalculated totals for the latest small connector addition. No dependencies, infrastructure deployment or warning-limit relaxation was introduced. The individual connector helper avoids importing the global chart bundle merely to produce its SVG path.
+
+## 7. Modified files and documentation
+
+[Full application/test/config file inventory relative to pre-Checkpoint-4 `a5d5677`](review/equity-soft/results/checkpoint-files.txt).
+
+Main frontend areas: analytics cards/equity/distributions/heatmaps; shared `components/charts/` theme, gradients, tooltip, subtitle and geometry; Dashboard chart/card; global view; outcome donut; journal breakdown; `useJournalAnalytics.js`; French translations; conflicting global CSS; Journal lazy boundary. `package.json` registers geometry tests; it adds no dependency. Browser fixture headers were corrected without weakening application validation.
+
+Backend changes are documentation only: AGENTS.md and `docs/CHART_DESIGN_GUIDELINES.md`, `CHECKPOINT_4_REPORT.md`, `PHASE_A_CHECKLIST.md`. The shared chart guide is authoritative for design standards; GLOBAL_API.md remains authoritative for finance. Both AGENTS/checklists reference the current report. Historical reports and screenshots remain preserved rather than silently rewritten as current success claims.
+
+## 8. Known limitations and carried debt
+
+| Item | Status and impact |
+|---|---|
+| 21 legacy Coach tests | Unresolved; prior investigation found POST mocks versus streaming implementation mismatch. Coach regression coverage needs repair/revalidation; functionality is not declared universally verified |
+| Cloud-draft synchronization | Prior multi-device browser failure reproduced on unchanged baseline; not fixed. Single-device/origin-aware draft cleanup is not proof of cloud sync |
+| Legacy theme browser fixture | Baseline-reproduced login/navigation assumptions, including preauthenticated stub and former Settings dialog. Current theme matrix passes; legacy suite remains unresolved |
+| Cloud HTTP preview | User repeatedly observed portal 503 despite local app HTTP 200 and configured port 3000. Hosted access remains unverified/unresolved; screenshots in GitHub are durable evidence, not an interactive-preview fix |
+| Safari/iOS/physical touch | Not tested; Chromium emulated touch is not physical-device acceptance |
+| Product visual acceptance | Open; latest requested softening is implemented and inspected, but no owner approval is inferred |
+| Dense real fluctuations | Remain visible by design; the >60 linear rule and accurate observations prevent hiding them for cosmetic smoothness |
+| Wide tables/heatmaps | Contained horizontal scrolling remains intentional; page-level overflow is checked |
+
+## 9. Readiness for Checkpoint 5
+
+**Ready to begin regression/stabilization, not ready to claim Phase A finished or production-approved.** Proposed next work:
+
+1. Reproduce and repair the legacy Coach test/streaming contract mismatch; validate conversations, cancellation, scheduled tasks and provider configuration without weakening assertions.
+2. Diagnose/fix cloud-draft multi-device synchronization, offline recovery and conflicts; preserve recovery metadata and notes/screenshots.
+3. Repair stale theme/authentication/navigation browser fixtures and rerun supported settings/mobile workflows.
+4. Run the final frontend tests/lint/build and full isolated PostgreSQL/backend suite; compare failing names against the historical baseline and close or explicitly document residual issues.
+5. Revalidate financial eligibility, scope/cache isolation, ownership, archive/restore, imports, custom fields, notes/screenshots and legacy routing across the coordinated frontend/backend branches.
+6. Resolve or independently verify interactive preview delivery; obtain final product visual review and representative Safari/iOS coverage where available.
+7. Update the final Phase A checklist/report and present explicit merge/deployment readiness separately from implementation completion.
+
+Continue the existing branches/draft PRs. Do not merge or deploy without explicit approval. Notion remains the next major product phase **after** Phase A stabilization/acceptance; no Notion, strategies, adaptive fields, templates or compliance automation is included here.

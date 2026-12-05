@@ -1,3 +1,5 @@
+Complete handoff: [consolidated Checkpoint 4 report](CHECKPOINT_4_REPORT.md). This document is the detailed equity implementation appendix.
+
 # Equity rendering from the supplied component
 
 The user's SVG snippet is now the basis for the equity connector and gradient. Original page layouts remain: Trade status beside Dashboard equity; Win/loss and Profit/loss beside individual Analytics equity/drawdown; global performance full width. No monthly bar chart is added.
