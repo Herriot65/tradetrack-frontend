@@ -54,8 +54,8 @@ try {
  // New trades use the same controls and preserve a score/P&L of zero.
  await page.getByRole("button",{name:"Cancel",exact:true}).click();
  await page.getByRole("button",{name:"New trade",exact:true}).click();
- await page.getByPlaceholder("e.g. EURUSD").fill("EURUSD");
- await page.getByRole("button",{name:"EURUSD",exact:true}).click();
+ await page.getByRole("combobox",{name:"Asset",exact:true}).click();
+ await page.getByRole("option",{name:"EURUSD",exact:true}).click();
  await page.getByRole("button",{name:"Entry date/time",exact:true}).click();
  await page.getByRole("button",{name:"Now",exact:true}).click();
  await page.getByRole("button",{name:"Done",exact:true}).click();
@@ -64,8 +64,9 @@ try {
  await page.getByRole("button",{name:"Select W1",exact:true}).click();
  await page.getByRole("slider",{name:"Trade score",exact:true}).focus();
  await page.keyboard.press("End");await page.keyboard.press("Home");
- const emotions=page.getByPlaceholder(/Select emotions/);
- await emotions.fill("Calm");await emotions.press("Enter");
+ await page.getByRole("combobox",{name:"Emotion",exact:true}).click();
+ await page.getByRole("dialog",{name:"Emotion options",exact:true}).getByRole("option",{name:"Calm",exact:true}).click();
+ await page.keyboard.press("Escape");
  await page.getByRole("button",{name:"Save Trade",exact:true}).click();
  await page.getByRole("dialog").waitFor({state:"hidden"});
  const created=await page.evaluate(()=>window.__tradePayload);

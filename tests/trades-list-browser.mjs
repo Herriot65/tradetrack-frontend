@@ -29,8 +29,8 @@ try {
  await page.getByRole("button",{name:"Clear asset search",exact:true}).click();await page.getByText("25 trades",{exact:true}).waitFor();
  await page.getByRole("group",{name:"Trade status"}).getByRole("button",{name:"All",exact:true}).click();await page.getByText("65 trades",{exact:true}).waitFor();
  await page.getByRole("columnheader",{name:/PnL/}).click();
- await page.waitForFunction(()=>document.querySelector("tbody tr td:nth-child(6)")?.textContent?.trim()==="+25");
- assert.match(await page.evaluate(()=>window.__tradeRequests.at(-1).ordering),/^-pnl_r/);
+ await page.locator("tbody tr").first().getByRole("cell",{name:"+25.00R",exact:true}).waitFor();
+ assert.match(await page.evaluate(()=>window.__tradeRequests.at(-1).ordering),/^-display_pnl_r/);
  assert.deepEqual(errors,[]);
  console.log("Trade list checks passed: full-dataset status filters, correct counts/pages, global sorting, debounced requests, preserved input focus and stable table while typing.");
 }finally{await browser?.close();await server.close();}
