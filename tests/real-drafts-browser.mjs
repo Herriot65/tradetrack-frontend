@@ -65,6 +65,8 @@ try {
  },{id:ids.b,digest});
  assert.deepEqual(denied,{draft:404,image:404});assert.ok(!(await foreign.locator('body').innerText()).includes('Real draft B update'));
  await a.screenshot({path:'artifacts/checkpoint-5/drafts/recovered-mobile.png',fullPage:true});
+ await a.getByRole('textbox',{name:'Notes for Before / Market Entry',exact:true}).scrollIntoViewIfNeeded();
+ await a.locator('[data-slot="sheet-content"]').screenshot({path:'artifacts/checkpoint-5/drafts/recovered-notes-mobile.png'});
  // Remove the attachment explicitly before submission: external object storage is not configured in this test.
  await a.getByRole('button',{name:'Remove draft-proof.png',exact:true}).click();await a.locator('[data-trade-image]').waitFor({state:'hidden'});
  const created=a.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname===`/api/journals/${ids.b}/trades/`);

@@ -262,3 +262,10 @@ The current equity renderer uses the supplied midpoint cubic / Recharts `bumpX` 
 
 
 Latest soft-equity review: up to 60 observations use monotone X rather than bumpX, with unchanged linear dense paths. `equityGeometry.test.js` additionally compares monotone paths with Recharts, samples segment bounds, checks constant-slope continuity and missing/single-point behavior. The 1.5px outline now has 48% opacity. Current comparison images and results: `docs/review/equity-soft/README.md`.
+
+
+## Phase A Checkpoint 5 stabilization
+
+Use `node tests/phase-a-regression.mjs <script-name>...` for serial Vite/preview execution with per-suite logs and an explicit results manifest. It records failures and exits nonzero if any suite fails; it does not skip failed tests. `REGRESSION_RESULTS` separates retry evidence. The complete executed set, dependency/browser prerequisites and PostgreSQL commands are in `docs/review/checkpoint-5/README.md`.
+
+`real-drafts-browser.mjs` requires disposable local PostgreSQL on 55433, database nexora_checkpoint and the existing guarded synthetic seed. It covers independent authenticated new-draft recovery, fields/notes/private images, conflicts, refresh, user/journal isolation, All-scope destination, submit/tombstone and stale resurrection. It never contacts production object storage. `cloud-drafts-browser.mjs` retains edit/offline/conflict/cleanup coverage and now covers new drafts too. The fixtures must supply actual JSON content types; never weaken API response validation. Theme/Coach/language fixtures model current auth, settings routes, menu keyboard groups and streaming endpoints.
