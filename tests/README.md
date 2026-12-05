@@ -259,3 +259,6 @@ The current equity renderer uses the supplied midpoint cubic / Recharts `bumpX` 
 
 
 `equity-edge-browser.mjs` checks negative/empty/single/zero data and the 60/61 plotted-point threshold in individual/global scopes, both themes and 320/390/768/1440px. It asserts actual path endpoints versus date-label coordinates, unique tick indices, R subtitles under monetary display, a single global marker without fabricated observations, and no page overflow. Run with `PLAYWRIGHT_MODULE=/path/to/playwright.mjs node tests/equity-edge-browser.mjs` where the optional module supplies Chromium; no production data is used. Evidence is in `docs/review/equity-detail/README.md`.
+
+
+Latest soft-equity review: up to 60 observations use monotone X rather than bumpX, with unchanged linear dense paths. `equityGeometry.test.js` additionally compares monotone paths with Recharts, samples segment bounds, checks constant-slope continuity and missing/single-point behavior. The 1.5px outline now has 48% opacity. Current comparison images and results: `docs/review/equity-soft/README.md`.

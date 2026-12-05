@@ -1,3 +1,5 @@
+Current follow-up: [softer curve and green](../equity-soft/README.md). These screenshots are retained as the before comparison.
+
 # Equity detail refinement
 
 Current source: `7e56e12` on `feat/phase-a-foundation`. All screenshot data is synthetic; no production data was used. [Implementation report](../../CHECKPOINT_4_ROUNDED_EQUITY.md). Existing draft PRs #6/#3 remain unmerged and undeployed; product visual acceptance remains open.

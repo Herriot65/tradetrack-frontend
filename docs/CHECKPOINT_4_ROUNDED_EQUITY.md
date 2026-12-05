@@ -2,7 +2,17 @@
 
 The user's SVG snippet is now the basis for the equity connector and gradient. Original page layouts remain: Trade status beside Dashboard equity; Win/loss and Profit/loss beside individual Analytics equity/drawdown; global performance full width. No monthly bar chart is added.
 
-## What was adopted
+## Current follow-up — softer flow and green
+
+The latest reference requests less prominent waves and a softer green. Up to 60 finite plotted observations now use **monotone X interpolation**, which preserves all observations and segment bounds while allowing a continuous slope through intermediate points. This supersedes the earlier midpoint-cubic connector's forced horizontal tangent at every observation. Above 60 observations the requested linear segments remain. Neither series is averaged, resampled, simplified or altered; genuine trade-to-trade extrema remain visible.
+
+The outline remains 1.5 CSS pixels, now at 48% opacity with muted green/loss colors. The dark green area fades from `#28563a` to `#121b16`; the light theme uses a pale desaturated green. This lowers contrast at small zigzags rather than hiding real outcomes. The same connector and palette apply to individual SVG and global Recharts views. Single/empty data, negative regions, R subtitles, exact observation date positions, global exact drawdown, touch inspection, original neighbors and dense-series threshold remain intact. No blur or moving average is used.
+
+Latest executed validation includes the real built frontend → Django → isolated PostgreSQL workflow, without API mocks; all checks pass. The full backend suite was not rerun for this rendering follow-up.
+
+Current screenshots and executed results: [softer equity review](review/equity-soft/README.md). Earlier sections below record the prior supplied-component implementation; this section supersedes their connector, palette and full-opacity outline guidance. Product visual acceptance remains open.
+
+## Earlier supplied-component implementation
 
 - The exact midpoint cubic construction: `C(midX, y0, midX, y1, x1, y1)`, with horizontal tangents at each observed point. Individual SVG charts use a shared geometry helper; global Recharts charts use the equivalent built-in `bumpX` curve up to 60 finite plotted observations. Above 60, both renderers use linear segments without dropping any observations. The individual pre-trade zero baseline counts as a plotted point.
 - Fixed-frame `gradientUnits="userSpaceOnUse"` shading, rather than stretching a transparent gradient over the path's bounding box. Dark mode uses the supplied `#2d6a45` → `#121d17` palette. The gradient starts at the same proportional height as y=139 within the snippet's 57..389 plot frame. Light mode has its own theme-aware palette.
