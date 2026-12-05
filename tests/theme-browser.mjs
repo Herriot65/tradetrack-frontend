@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { preview } from "vite";
+import {emptyGlobalPerformance} from "./global-fixtures.mjs";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE
   ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : "playwright");
@@ -16,6 +17,7 @@ try {
   const context = await browser.newContext({ colorScheme: "light" });
   const errors = [];
   const writes = [];
+  let signedIn=false;
   const user = { id: 1, first_name: "Alice", email: "alice@example.test", timezone: "UTC", theme: "dark" };
   context.on("page", page => page.on("pageerror", error => errors.push(error.message)));
   await context.route("**/api/**", route => {
@@ -24,9 +26,15 @@ try {
     const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization,content-type", "access-control-allow-methods": "GET,POST,PATCH,OPTIONS" };
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
     if (["POST", "PATCH", "PUT", "DELETE"].includes(request.method())) writes.push({ path, data: request.postDataJSON() });
-    return route.fulfill({ headers, json: path === "/api/auth/login/"
-      ? { access: "test-access", refresh: "test-refresh", user }
-      : path === "/api/auth/me/" ? user : [] });
+    if(path==='/api/auth/csrf/')return route.fulfill({headers,json:{csrfToken:'test-csrf'}});
+    if(path==='/api/auth/login/'){signedIn=true;return route.fulfill({headers,json:{access:'test-access',user}});}
+    if(path==='/api/auth/logout/'){signedIn=false;return route.fulfill({headers,json:{detail:'Signed out'}});}
+    if(path==='/api/auth/me/'){
+      if(!signedIn)return route.fulfill({status:401,headers,json:{detail:'Not authenticated'}});
+      if(request.method()==='PATCH')Object.assign(user,request.postDataJSON());
+      return route.fulfill({headers,json:user});
+    }
+    return route.fulfill({headers,json:path==='/api/dashboard/summary/'||path==='/api/analytics/performance/'?emptyGlobalPerformance():path==='/api/auth/coach-settings/'?{provider:'server',model:'',has_key:false}:[]});
   });
   const page = await context.newPage();
   const theme = name => page.getByRole("button", { name, exact: true });
@@ -57,15 +65,17 @@ try {
   await choose("Light");
   assert.equal(await page.getByLabel("Email", { exact: true }).inputValue(), user.email);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.getByRole("heading", { name: "Welcome, Alice!", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Dashboard", exact: true }).waitFor();
   await checkTheme("light");
   await page.reload();
-  await page.getByRole("heading", { name: "Welcome, Alice!", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Dashboard", exact: true }).waitFor();
   await checkTheme("light");
   await page.getByRole("button", { name: "Account menu", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Personal settings", exact: true }).click();
+  await page.getByRole("heading",{name:"Personal settings",exact:true}).waitFor();
+  assert.equal(new URL(page.url()).pathname,"/settings");
   await page.getByRole("button", { name: "Save preferences", exact: true }).click();
-  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await page.getByRole("heading",{name:"Dashboard",exact:true}).waitFor();
   await checkTheme("light");
   assert.equal(writes.filter(write => write.path === "/api/auth/me/").length, 1);
   assert(writes.filter(write => write.path === "/api/auth/me/").every(write => !Object.hasOwn(write.data, "theme")));
@@ -93,6 +103,7 @@ try {
     await page.evaluate(language => localStorage.setItem("nexora_language", language), language);
     const name = language === "fr-FR" ? "Thème" : "Theme";
     for (const route of ["/", "/login", "/register", "/dashboard"]) {
+      signedIn=route==="/dashboard";
       await page.goto(`${base}${route}`);
       for (const width of [320, 390, 768, 1024, 1440]) {
         await page.setViewportSize({ width, height: 900 });
@@ -117,6 +128,8 @@ try {
     await checkTheme("dark");
   }
   console.log("PASS: Landing, sign-in, registration and dashboard controls fit 320–1440px in English and French");
+  signedIn=true;
+  await page.goto(`${base}/dashboard`);
   await page.evaluate(() => localStorage.setItem("nexora_language", "en-US"));
   await page.reload();
   await page.getByRole("button", { name: "Account menu", exact: true }).click();
@@ -133,6 +146,7 @@ try {
     Storage.prototype.getItem = function (key) { if (key === "nexora-theme") throw new Error("blocked"); return get.call(this, key); };
     Storage.prototype.setItem = function (key, value) { if (key === "nexora-theme") throw new Error("blocked"); return set.call(this, key, value); };
   });
+  signedIn=false;
   const offline = await blocked.newPage();
   offline.on("pageerror", error => errors.push(error.message));
   await offline.goto(`${base}/login`);
@@ -142,6 +156,13 @@ try {
   await checkTheme("dark", offline);
   await offline.getByRole("button", { name: "Theme", exact: true }).click();
   await offline.keyboard.press("Home");
+  // Design choices precede the color-mode group; navigate through them explicitly.
+  await offline.waitForFunction(()=>document.activeElement?.textContent?.includes("Classic"));
+  for(const name of ["3D","Graphite","Light"]){
+    await offline.keyboard.press("ArrowDown");
+    await offline.waitForFunction(name=>document.activeElement?.textContent?.trim()===name,name);
+  }
+  assert.equal(await offline.getByRole("menuitemradio",{name:"Light",exact:true}).evaluate(node=>node===document.activeElement),true);
   await offline.keyboard.press("Enter");
   await checkTheme("light", offline);
   await blocked.close();
